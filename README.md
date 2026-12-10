@@ -32,15 +32,21 @@ Every event of a simulated banking night passes through `POST /decide`. The serv
 
 ## Tech Stack
 
-[![Node.js, GitHub](https://skillicons.dev/icons?i=nodejs,github&theme=dark)](https://skillicons.dev)
+[![JavaScript, Node.js, GitHub](https://skillicons.dev/icons?i=js,nodejs,github&theme=dark)](https://skillicons.dev)
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Runtime | Node.js, no dependencies | HTTP server, routing, per night state |
+| Language | JavaScript (CommonJS) | All application code |
+| Runtime | Node.js 20 or newer, developed on 22 | Event loop runs one night's events one at a time, so balances never race |
+| HTTP | Built in `node:http` | Server, routing, timeouts, security headers |
+| Dependencies | None | No third party package to audit or break |
 | Rule compiler | Hand written parser | Spoken English rules to exact rules, no model or network call |
-| Engine | In memory ledger | Ordering, balances, holds, freezes, features |
-| Testing | `node:test` | Practice night replay, rule phrasing, HTTP behaviour |
-| Hosting | Render | Public HTTPS URL, deploy on push |
+| Rule engine | Custom evaluator | Built-in facts, 49 history features, all comparison operators |
+| State | In memory, one object per night | Balances, holds, freezes, history, stored responses |
+| Ordering | Per night queue with gap timers | Late, duplicate and lost events |
+| Testing | Built in `node:test` | Practice night replay, rule phrasing, ledger, ordering, HTTP errors |
+| Source control | Git and GitHub | Small commits, one per change |
+| Hosting | Render web service | Public HTTPS URL, health check on `/health`, deploy on push to `main` |
 | Monitoring | UptimeRobot | Five minute health pings |
 
 ## Key Features
