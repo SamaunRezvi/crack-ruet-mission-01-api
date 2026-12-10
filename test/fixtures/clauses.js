@@ -152,6 +152,11 @@ const CASES = [
   ["the receiving account is \"X-1\"", "event.counterparty.account_id", "eq", "X-1"],
   ["the receiver's bank is \"City Bank\"", "event.counterparty.bank", "eq", "City Bank"],
   ["the recipient's name is \"Karim\"", "event.counterparty.name", "eq", "Karim"],
+  ["it's a card purchase", "event.type", "eq", "CARD_TXN"],
+  ["it's a cash withdrawal through an MFS agent", "event.type", "eq", "MFS_CASHOUT"],
+  ["it's a bank transfer", "event.type", "eq", "TRANSFER"],
+  ["it's a utility bill payment", "event.type", "eq", "BILL_PAY"],
+  ["the number of failed sign-ins by this customer in the 60 minutes before this one is 3 or more", "f.failed_logins_60m", "gte", 3],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],

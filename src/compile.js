@@ -88,6 +88,14 @@ function prepare(raw) {
     const k = w.toLowerCase();
     return k === "both" ? "both " : k === "either" ? "either " : k === "all" || k === "each" ? "all of these: " : "any one of these: ";
   });
+  // Other names for the kinds of event in the keyword table
+  s = s
+    .replace(/\bcard (?:purchase|transaction|charge)(s?)\b|\bpurchase(s?) (?:with|on|using) the card\b/gi, (_, a, b) => `card payment${a || b || ""}`)
+    .replace(/\b(?:cash withdrawal|withdrawal|cash-?out)(s?) (?:through|via|at|from) an? (?:MFS )?agents?\b|\bMFS withdrawal(s?)\b|\bagent cash-?out(s?)\b/gi, (_, a, b, c) => `MFS cash-out${a || b || c || ""}`)
+    .replace(/\b(?:bank|fund|funds|money) transfer(s?)\b/gi, "transfer$1")
+    .replace(/\butility bill(s?)\b/gi, "bill$1")
+    .replace(/\bsign[- ]?in(s?)\b/gi, "login$1")
+    .replace(/\blog-in(s?)\b/gi, "login$1");
   // Other words for the payee ("beneficiary" keeps its own meaning in the table)
   s = s.replace(/\b(?:recipient|receiver|person being paid|party being paid|person receiving the money)('s)?\b/gi, "payee$1");
   s = s.replace(/\breceiving account\b/gi, "payee account");
