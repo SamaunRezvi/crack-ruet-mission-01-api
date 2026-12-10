@@ -1,0 +1,85 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { compileRule } = require("./src/compile");
+
+// Each clause is said the way the keyword table explains the keyword.
+const CASES = [
+  // features
+  ["the number of different MFS agents among this account's MFS cash-outs in the 90 minutes before this one, counting this one, is 2 or more", "f.agents_90m", "gte", 2],
+  ["the number of earlier bill payments from the same account in the 20 minutes before this one is at least 2", "f.bills_20m", "gte", 2],
+  ["the number of earlier card payments with the same card in the 30 minutes before this one is more than 4", "f.card_30m", "gt", 4],
+  ["the number of earlier card payments with the same card in the 5 minutes before this one is at least 2", "f.card_cnt_5m", "gte", 2],
+  ["the number of earlier card payments with the same card in the 15 minutes before this one is 3 or more", "f.card_txn_15m", "gte", 3],
+  ["the highest card payment amount on the same card in the 120 minutes before this one, including this one, is at least 20000 Taka", "f.card_max_120m", "gte", 20000],
+  ["the biggest earlier card payment on the same card in the 30 minutes before this one is less than 500 Taka", "f.card_max_30m", "lt", 500],
+  ["the number of earlier MFS cash-outs by this customer in the 60 minutes before this one is at least 3", "f.cash_count_60m", "gte", 3],
+  ["the biggest earlier MFS cash-out from this account in the 45 minutes before this one is 25000 Taka or more", "f.cash_max_45m", "gte", 25000],
+  ["the number of different sending accounts that made transfers to this payee account in the 30 minutes before this one, including this one, is at least 3", "f.cp_senders_30m", "gte", 3],
+  ["the sum of the amounts of this customer's earlier transfers and logins in the 60 minutes before this one is more than 80000 Taka", "f.cust_amt_60m", "gt", 80000],
+  ["the number of earlier transfers or MFS cash-outs of at least 10000 Taka from the same device in the 60 minutes before this one is 2 or more", "f.dev_big_60m", "gte", 2],
+  ["the number of earlier failed logins from this device in the 30 minutes before this one is at least 2", "f.dev_fail_30m", "gte", 2],
+  ["the number of different customers who logged in or made transfers on this device in the 60 minutes before this one is at least 2", "f.dev_people_60m", "gte", 2],
+  ["the number of different devices this customer logged in from in the 60 minutes before this one is more than 2", "f.devices_60m", "gt", 2],
+  ["the number of failed logins by this customer in the 25 minutes before this one is at least 3", "f.failed_25m", "gte", 3],
+  ["the number of failed logins by this customer in the 60 minutes before this one is 5 or more", "f.failed_logins_60m", "gte", 5],
+  ["the customer failed to log in at least 2 times in the 30 minutes before this event", "f.failed_logins_30m", "gte", 2],
+  ["the memo of this account's most recent earlier transfer contains any of these, ignoring case: \"gift\"", "f.last_memo", "contains_any", ["gift"]],
+  ["the memo of the latest earlier transfer or MFS cash-out from this account is missing or null", "f.last_out_memo", "is_missing", null],
+  ["the method of the customer's most recent password reset is \"CALL_CENTER\"", "f.last_reset_method", "eq", "CALL_CENTER"],
+  ["the customer's latest password reset was done by one of these: \"CALL_CENTER\", \"BRANCH\"", "f.last_reset_method", "in", ["CALL_CENTER", "BRANCH"]],
+  ["the customer's latest device change was 10 minutes ago or less", "f.mins_since_device_change", "lte", 10],
+  ["the customer's last failed login was 5 minutes ago or less", "f.mins_since_fail", "lte", 5],
+  ["the number of minutes since the customer's last successful login is less than 3", "f.mins_since_login", "lt", 3],
+  ["the minutes since this account's last outgoing payment (a transfer, MFS cash-out, card payment or bill payment) are less than 2", "f.mins_since_out", "lt", 2],
+  ["the customer's password was reset 15 minutes ago or less", "f.mins_since_reset", "lte", 15],
+  ["the customer's SIM was swapped more than 120 minutes ago", "f.mins_since_sim_swap", "gt", 120],
+  ["the device the customer switched to in their latest device change is \"D-2\"", "f.new_device", "eq", "D-2"],
+  ["the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is at least 6", "f.out_cnt_60m", "gte", 6],
+  ["the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 15 minutes before this one is at least 3", "f.out_count_15m", "gte", 3],
+  ["the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 20 minutes before this one is at least 3", "f.out_count_20m", "gte", 3],
+  ["the number of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 30 minutes before this one is at least 3", "f.out_count_30m", "gte", 3],
+  ["the total amount of this account's earlier transfers to payees it had never paid before, in the 90 minutes before this one, is at least 100000 Taka", "f.out_new_sum_90m", "gte", 100000],
+  ["the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one is more than 150000 Taka", "f.out_sum_60m", "gt", 150000],
+  ["the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 90 minutes before this one is more than 150000 Taka", "f.out_sum_90m", "gt", 150000],
+  ["the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 30 minutes before this one is more than 150000 Taka", "f.out_sum_30m", "gt", 150000],
+  ["the number of different accounts that sent transfers to this payee account in the 60 minutes before this one is 3 or more", "f.payers_60m", "gte", 3],
+  ["the number of different accounts that sent transfers to this payee account in the 15 minutes before this one, including this one, is 2 or more", "f.senders_15m", "gte", 2],
+  ["the number of earlier card payments of 100 Taka or less with the same card in the 10 minutes before this one is at least 4", "f.small_card_10m", "gte", 4],
+  ["the largest earlier transfer from this account in the 60 minutes before this one is at least 50000 Taka", "f.tr_max_60m", "gte", 50000],
+  // built-in facts
+  ["what the customer could still spend from the account just before this event is less than 2000 Taka", "account.balance", "lt", 2000],
+  ["the hour a clock in Dhaka showed when the event happened is 3 or less", "txn.hour", "lte", 3],
+  ["whether the place of the event is exactly the customer's usual city is false", "txn.geo_is_home", "eq", false],
+  ["the amount as a percentage of the customer's average monthly outgoing amount is 300 or more", "txn.amount_pct_of_monthly_avg", "gte", 300],
+  ["whether the payee is new is true", "counterparty.is_new", "eq", true],
+  ["how many days ago the customer first paid this payee is 2 or less", "counterparty.first_seen_days", "lte", 2],
+  ["whether the bank's analysts have confirmed this payee as a fraudster is true", "counterparty.confirmed_fraud", "eq", true],
+  ["the full minutes since this customer last added this payee as a beneficiary are 30 or less", "counterparty.mins_since_beneficiary_add", "lte", 30],
+  // typed values
+  ["whether the payee is new equals the string \"true\"", "counterparty.is_new", "eq", "true"],
+  ["the amount is the string \"7000\"", "event.amount", "eq", "7000"],
+  ["the amount is equal to the number -5", "event.amount", "eq", -5],
+  // event fields
+  ["the customer's segment is \"EXPAT_FAMILY\"", "event.customer.segment", "eq", "EXPAT_FAMILY"],
+  ["the customer's age band is 18-25", "event.customer.age_band", "eq", "18-25"],
+  ["the days since the customer's account was opened are less than 30", "event.customer.account_age_days", "lt", 30],
+  ["the days since the customer was last active before tonight are 200 or more", "event.customer.last_active_days", "gte", 200],
+  ["the customer's usual city is none of these: \"Dhaka\", \"Rajshahi\"", "event.customer.home_geo", "not_in", ["Dhaka", "Rajshahi"]],
+  ["where this event was made is \"Chittagong\"", "event.geo", "eq", "Chittagong"],
+  ["the transfer rail is INTERNAL", "event.rail", "eq", "INTERNAL"],
+  ["the payee's account is \"X-771\"", "event.counterparty.account_id", "eq", "X-771"],
+  ["the merchant's country is something other than \"BD\"", "event.merchant.country", "neq", "BD"],
+  ["the card was used at a point of sale", "event.entry_mode", "eq", "POS"],
+];
+
+for (const [clause, fact, op, value] of CASES) {
+  test(`reads: ${clause.slice(0, 80)}`, () => {
+    const rule = compileRule({
+      id: "R",
+      priority: 1,
+      enabled: true,
+      text: `Hold it for the analysts as mule activity when ${clause}, and keep checking the rest.`,
+    });
+    assert.deepEqual(rule.when, { fact, op, value });
+  });
+}
