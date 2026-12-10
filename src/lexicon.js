@@ -11,7 +11,7 @@ const NEG = /\b(?:not|never|isn't|aren't|wasn't|weren't|hasn't|haven't|didn't|do
 
 function boolLeaf(fact, env, positive) {
   if (env.op === "is_missing") return leaf(fact, "is_missing", null);
-  if (typeof env.value === "boolean" && (env.op === "eq" || env.op === "neq")) {
+  if ((env.op === "eq" || env.op === "neq") && env.value !== undefined) {
     return leaf(fact, env.op, env.value);
   }
   return leaf(fact, "eq", positive);
@@ -172,6 +172,23 @@ function withCompare(fact, env) {
 const rules = [];
 const add = (fn) => rules.push(fn);
 
+// age band and segment said in plain words ("aged 60 or more", "elderly customers")
+add((env) => {
+  const m = /\b(?:aged?|age band)\b.*?(18-25|26-35|36-45|46-59|60\+|60 or_more|60 or older)/.exec(env.full);
+  if (!m) return null;
+  const band = m[1].startsWith("60") ? "60+" : m[1];
+  return leaf("event.customer.age_band", NEG.test(env.subject) ? "neq" : "eq", band);
+});
+add((env) => {
+  if (typeof env.value === "string" || Array.isArray(env.value)) return null;
+  const s = env.subject;
+  const m = /\b(elderly|students?|salaried|business|expat family|expat|general)\b/.exec(s);
+  if (!m || !/\b(?:customers?|segment|is|are|an?)\b/.test(s)) return null;
+  const word = m[1].replace(/s$/, "");
+  const map = { student: "STUDENT", salaried: "SALARIED", business: "BUSINESS", elderly: "ELDERLY", "expat family": "EXPAT_FAMILY", expat: "EXPAT_FAMILY", general: "GENERAL" };
+  return leaf("event.customer.segment", NEG.test(s) || env.op === "neq" ? "neq" : "eq", map[word] || map[m[1]]);
+});
+
 // counterparty.* built-ins
 add((env) => {
   const s = env.subject;
@@ -196,10 +213,11 @@ add((env) => {
 });
 add((env) => {
   const s = env.subject;
-  if (/\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s) && /\b(?:never|before|new|first)\b/.test(s) && !/minutes?|days?\b/.test(env.full.replace(/\bin the \d+ minutes\b/, ""))) {
-    const never = /\bnever\b|\bnew\b|\bnot (?:paid|sent)\b|\bhaven't (?:paid|sent)\b|\bhas not (?:paid|sent)\b|\bhave not (?:paid|sent)\b|\bfirst time\b|\bfirst[- ]time\b/.test(s);
-    const alreadyPaid = /\b(?:has|have|had) (?:already )?(?:paid|sent)\b.*\bbefore\b|\balready (?:paid|sent)\b|\bpaid before\b|\bknown payee\b|\bexisting payee\b/.test(s) && !never;
-    return boolLeaf("counterparty.is_new", env, alreadyPaid ? false : true);
+  const featureish = /\b(?:number of|how many|total|largest|different|distinct|minutes? since|sum of|count|biggest|highest)\b/.test(s);
+  if (!featureish && /\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s)) {
+    const never = /\bnever\b|\bnew payee\b|\bpayee is new\b|\bfirst[- ]time\b|\b(?:has|have) not (?:paid|sent)\b|\bhaven't\b|\bhasn't\b/.test(s);
+    const already = /\b(?:has|have|had) (?:already )?(?:paid|sent)\b|\balready (?:paid|sent)\b|\bknown payee\b|\bexisting payee\b|\bpaid before\b/.test(s);
+    if (never || already) return boolLeaf("counterparty.is_new", env, never);
   }
   return null;
 });
@@ -237,12 +255,12 @@ add((env) => featureLeaf(env));
 
 // event fields
 const FIELD_RULES = [
+  [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b/, "event.customer.avg_monthly_out", "num"],
   [/\bamount\b|\bworth\b|\bsum of money\b/, "event.amount", "num"],
   [/\bsegment\b|\b(?:student|salaried|business|elderly|expat family|general) (?:customer|customers|account|accounts|segment)\b/, "event.customer.segment", "enum:segment"],
   [/\bage band\b|\baged?\b/, "event.customer.age_band", "enum:age"],
   [/\baccount (?:is|was)? ?\d+ days old\b|\baccount age\b|\bdays since the (?:customer's )?account was opened\b|\baccount was opened\b|\baccount has existed\b/, "event.customer.account_age_days", "num"],
   [/\blast active\b|\binactive\b|\bdormant for\b|\bdays since the customer was last active\b|\bwas last active\b/, "event.customer.last_active_days", "num"],
-  [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b/, "event.customer.avg_monthly_out", "num"],
   [/\bhome (?:city|district|geo|location)\b|\busual (?:city|district)\b|\bregistered (?:city|district)\b/, "event.customer.home_geo", "str"],
   [/\bagent\b/, "event.agent_id", "str"],
   [/\bmerchant'?s? country\b|\bmerchant is (?:in|from) (?:the country)?\b|\bcountry of the merchant\b|\bmerchant country\b/, "event.merchant.country", "str"],
@@ -305,7 +323,7 @@ add((env) => {
   const s = env.subject;
   // event type said in words: "it's an MFS cash-out", "a card payment"
   const tm = /^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) (transfer|mfs cash-?out|card payment|bill payment|login|sim swap|password reset|salary credit)\b/.exec(s.trim());
-  if (tm && !env.op) {
+  if (tm && !env.op && !/\b(?:npsb|beftn|rtgs|internal|sent|over|via|through|made|from|to)\b/.test(s)) {
     const map = {
       transfer: "TRANSFER",
       "mfs cash-out": "MFS_CASHOUT",
@@ -318,6 +336,13 @@ add((env) => {
       "salary credit": "SALARY_CREDIT",
     };
     return leaf("event.type", "eq", map[tm[1]]);
+  }
+  return null;
+});
+
+add((env) => {
+  if (env.op && /\baccount\b/.test(env.subject) && /\bdays old\b|\baccount age\b|\bwas opened\b|\bopened\b|\bhas existed\b|\bold\b/.test(env.full)) {
+    return leaf("event.customer.account_age_days", env.op, env.value);
   }
   return null;
 });
