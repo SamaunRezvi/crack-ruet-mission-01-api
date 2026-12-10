@@ -220,3 +220,15 @@ test("every way of saying a window", () => {
     assert.deepEqual(whenOf(`Hold it as an account takeover when the number of failed logins by this customer ${w} is 2 or more, and keep checking the rest.`), { fact: "f.failed_logins_45m", op: "gte", value: 2 }, w);
   }
 });
+
+test("the four kinds of outgoing payment said in any shape", () => {
+  for (const k of [
+    "outgoing payments (a transfer, an MFS cash-out, a card payment or a bill payment)",
+    "outgoing payments, meaning transfers, MFS cash-outs, card payments or bill payments,",
+    "outgoing payments - transfers, MFS cash-outs, card payments and bill payments -",
+    "transfers, MFS cash-outs, card payments or bill payments",
+    "outgoing payments, whether transfers, MFS cash-outs, card payments or bill payments,",
+  ]) {
+    assert.deepEqual(whenOf(`Hold it as mule activity when the number of ${k} from the same account in the 20 minutes before this one is at least 2, and keep checking the rest.`), { fact: "f.out_count_20m", op: "gte", value: 2 }, k);
+  }
+});

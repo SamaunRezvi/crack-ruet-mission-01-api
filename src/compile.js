@@ -37,7 +37,15 @@ const EXCLUDE_RE = new RegExp(
 );
 
 const KIND = String.raw`(?:sent |made )?(?:transfers?|(?:MFS )?cash-?outs?|card payments?|bill payments?|logins?|logged in|log in)`;
-const KIND_OR_RE = new RegExp(String.raw`\b(${KIND})\s+(?:or|and)\s+(?=${KIND})`, "gi");
+const KIND_OR_RE = new RegExp(String.raw`\b(${KIND})\s+(?:or|and)\s+(?=(?:an? )?${KIND})`, "gi");
+const KIND_ITEM = String.raw`(?:an? )?${KIND}(?:/(?:an? )?${KIND})*`;
+const KIND_SERIES = String.raw`(${KIND_ITEM}(?:\s*,\s*${KIND_ITEM})+)`;
+const KIND_SERIES_LEAD_RE = new RegExp(
+  String.raw`(?:\s*,\s*|\s+-\s+|\s+)(?:meaning|whether|namely|that is|i\.e\.|so|which are|be they)\s+${KIND_SERIES}\s*(?:,|\s-(?=\s))?`,
+  "gi"
+);
+const KIND_SERIES_DASH_RE = new RegExp(String.raw`\s+-\s+${KIND_SERIES}\s+-(?=\s)`, "gi");
+const KIND_SERIES_OF_RE = new RegExp(String.raw`(\b(?:number of|amount of|sum of|total of|of earlier|earlier)\s+)${KIND_SERIES}`, "gi");
 
 function prepare(raw) {
   let s = String(raw).normalize("NFC");
@@ -79,6 +87,10 @@ function prepare(raw) {
   s = s.replace(LINK_RE, " , and ");
   s = s.replace(/\(\s*\d+\s*\)\s*/g, " ; ");
   s = s.replace(KIND_OR_RE, "$1/");
+  // "outgoing payments, meaning transfers, MFS cash-outs, card payments or bill payments,"
+  s = s.replace(KIND_SERIES_LEAD_RE, (_, series) => ` ${series.replace(/\s*,\s*/g, "/")} `);
+  s = s.replace(KIND_SERIES_DASH_RE, (_, series) => ` ${series.replace(/\s*,\s*/g, "/")} `);
+  s = s.replace(KIND_SERIES_OF_RE, (_, head, series) => `${head}${series.replace(/\s*,\s*/g, "/")}`);
   // A parenthesis only lists the kinds an outgoing payment can be.
   s = s.replace(/\(([^)]*)\)/g, (_, inner) =>
     ` ${inner.replace(/\s*,\s*/g, "/").replace(/\s+or\s+/gi, "/").replace(/\s+and\s+/gi, "/")} `
