@@ -90,6 +90,22 @@ const CASES = [
   ["the password was reset in the last 30 minutes", "f.mins_since_reset", "lte", 30],
   ["the customer's SIM was swapped in the past 60 minutes", "f.mins_since_sim_swap", "lte", 60],
   ["the customer is aged 60 or older", "event.customer.age_band", "eq", "60+"],
+  // event fields that only other event types carry must stay apart from money-event fields
+  ["whether the login worked is false", "event.success", "eq", false],
+  ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],
+  ["the device after the change is \"D-9\"", "event.new_device_id", "eq", "D-9"],
+  ["how the password was reset is \"CALL_CENTER\"", "event.method", "eq", "CALL_CENTER"],
+  ["the account saved as a payee is \"X-1\"", "event.beneficiary.account_id", "eq", "X-1"],
+  ["the saved payee's bank is \"City Bank\"", "event.beneficiary.bank", "eq", "City Bank"],
+  ["the saved payee's name is \"Rakib\"", "event.beneficiary.name", "eq", "Rakib"],
+  ["the seq of the earlier event the verdict is about is 4", "event.ref_seq", "eq", 4],
+  ["the analysts' verdict is FRAUD", "event.verdict", "eq", "FRAUD"],
+  ["the date this customer first paid this payee is missing or null", "event.counterparty.first_seen", "is_missing", null],
+  ["the customer is \"C-1\"", "event.customer.id", "eq", "C-1"],
+  ["the event type is SIM swap", "event.type", "eq", "SIM_SWAP"],
+  ["it is not a bill payment", "event.type", "neq", "BILL_PAY"],
+  ["it's a beneficiary add", "event.type", "eq", "BENEFICIARY_ADD"],
+  ["it's an incoming remittance", "event.type", "eq", "REMITTANCE_IN"],
 ];
 
 for (const [clause, fact, op, value] of CASES) {

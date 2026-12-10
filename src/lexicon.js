@@ -281,6 +281,14 @@ add((env) => {
   return leaf("unknown.feature", env.op || "eq", env.value === undefined ? null : env.value);
 });
 
+// event.success: "the login worked", "the login did not work"
+add((env) => {
+  const s = env.subject;
+  if (!/\blog(?:in|-in)\b.*\b(?:worked|work|succeeded|succeed|successful|failed)\b|\bwhether the login worked\b|\blogin success\b/.test(s)) return null;
+  const bad = /\bfailed\b|\bunsuccessful\b/.test(s);
+  return boolLeaf("event.success", env, !(NEG.test(s) || bad));
+});
+
 // event fields
 const FIELD_RULES = [
   [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b/, "event.customer.avg_monthly_out", "num"],
@@ -291,6 +299,15 @@ const FIELD_RULES = [
   [/\blast active\b|\binactive\b|\bdormant for\b|\bdays since the customer was last active\b|\bwas last active\b/, "event.customer.last_active_days", "num"],
   [/\bhome (?:city|district|geo|location)\b|\busual (?:city|district)\b|\bregistered (?:city|district)\b/, "event.customer.home_geo", "str"],
   [/\bagent\b/, "event.agent_id", "str"],
+  [/\baccount saved as (?:a )?payee\b|\bsaved payee'?s? account\b|\bbeneficiary'?s? account\b|\baccount (?:that was )?(?:saved|added) as (?:a )?beneficiary\b/, "event.beneficiary.account_id", "str"],
+  [/\bsaved payee'?s? bank\b|\bbeneficiary'?s? bank\b/, "event.beneficiary.bank", "str"],
+  [/\bsaved payee'?s? name\b|\bbeneficiary'?s? name\b/, "event.beneficiary.name", "str"],
+  [/\bdevice before the change\b|\bold device\b|\bdevice (?:it|the account|they) moved from\b/, "event.old_device_id", "str"],
+  [/\bdevice after the change\b|\bnew device'?s? id\b|\bdevice (?:it|the account|they) moved to\b/, "event.new_device_id", "str"],
+  [/\bhow the password was reset\b|\breset method\b|\bmethod\b/, "event.method", "str"],
+  [/\bseq of the earlier event\b|\bverdict is about\b|\bref(?:erenced)? seq\b/, "event.ref_seq", "num"],
+  [/\bverdict\b/, "event.verdict", "enum:verdict"],
+  [/\bdate (?:this |the )?customer first paid\b|\bfirst paid (?:this|the) payee on\b|\bfirst[- ]seen\b/, "event.counterparty.first_seen", "str"],
   [/\bmerchant'?s? country\b|\bmerchant is (?:in|from) (?:the country)?\b|\bcountry of the merchant\b|\bmerchant country\b/, "event.merchant.country", "str"],
   [/\bmerchant'?s? categor|\bmerchant (?:sells|type)\b|\bcategory of the merchant\b|\bmerchant categor/, "event.merchant.category", "str"],
   [/\bmerchant\b/, "event.merchant.id", "str"],
@@ -306,7 +323,7 @@ const FIELD_RULES = [
   [/\bsalary (?:was )?paid by\b|\bsalary source\b|\bpaid the salary\b/, "event.source", "str"],
   [/\bdevice\b/, "event.device_id", "str"],
   [/\b(?:city|district|geo|location|place|made in|made from|made at)\b|\b(?:event|transfer|cash-out|payment|login) (?:was|is) made\b/, "event.geo", "str"],
-  [/\bcustomer id\b|\bcustomer is\b|\bcustomer's id\b/, "event.customer.id", "str"],
+  [/\bcustomer id\b|\bcustomer is\b|\bcustomer's id\b|^(?:the )?customer$/, "event.customer.id", "str"],
   [/\baccount\b/, "event.account_id", "str"],
 ];
 
@@ -324,6 +341,10 @@ const ENUM_WORDS = {
     [/\bbeftn\b/, "BEFTN"],
     [/\brtgs\b/, "RTGS"],
     [/\binternal\b/, "INTERNAL"],
+  ],
+  verdict: [
+    [/\bfraud\b/, "FRAUD"],
+    [/\blegit(?:imate)?\b/, "LEGIT"],
   ],
   entry: [
     [/\bonline\b/, "ONLINE"],
@@ -347,34 +368,45 @@ function enumLeaf(fact, kind, env) {
   return null;
 }
 
+// The plain names of the event types (keyword table, Event types).
+const TYPE_NAMES = [
+  [/^(?:mfs cash-?out|cash-?out|mfs_cashout)$/, "MFS_CASHOUT"],
+  [/^(?:card payment|card_txn)$/, "CARD_TXN"],
+  [/^(?:bill payment|bill_pay)$/, "BILL_PAY"],
+  [/^transfer$/, "TRANSFER"],
+  [/^(?:login|log-in)$/, "LOGIN"],
+  [/^(?:device change|device_change)$/, "DEVICE_CHANGE"],
+  [/^(?:sim swap|sim_swap)$/, "SIM_SWAP"],
+  [/^(?:password reset|password_reset)$/, "PASSWORD_RESET"],
+  [/^(?:beneficiary add|beneficiary_add)$/, "BENEFICIARY_ADD"],
+  [/^(?:salary credit|salary_credit)$/, "SALARY_CREDIT"],
+  [/^(?:incoming remittance|remittance|remittance_in)$/, "REMITTANCE_IN"],
+  [/^(?:analyst verdict|analyst_verdict)$/, "ANALYST_VERDICT"],
+];
+const TYPE_WORD = String.raw`(mfs cash-?out|cash-?out|mfs_cashout|card payment|card_txn|bill payment|bill_pay|transfer|login|log-in|device change|device_change|sim swap|sim_swap|password reset|password_reset|beneficiary add|beneficiary_add|salary credit|salary_credit|incoming remittance|remittance_in|remittance|analyst verdict|analyst_verdict)`;
+const typeOf = (word) => {
+  for (const [re, t] of TYPE_NAMES) if (re.test(word)) return t;
+  return null;
+};
+
 add((env) => {
   const s = env.subject;
-  const m = /\b(?:event|transaction|kind of event) type\b/.exec(s);
+  const m = /\b(?:event|transaction|kind of event) type\b|\btype of (?:the )?event\b|\bkind of event\b/.exec(s);
   if (!m) return null;
-  const map = { transfer: "TRANSFER", "mfs cash-out": "MFS_CASHOUT", mfs_cashout: "MFS_CASHOUT", card_txn: "CARD_TXN", "card payment": "CARD_TXN", bill_pay: "BILL_PAY", "bill payment": "BILL_PAY", login: "LOGIN" };
   if (typeof env.value === "string" && env.op) return leaf("event.type", env.op, env.value);
-  const w = /\b(transfer|mfs cash-?out|mfs_cashout|card payment|card_txn|bill payment|bill_pay|login)\b/.exec(s);
-  if (w) return leaf("event.type", NEG.test(s) ? "neq" : "eq", map[w[1].replace("cashout", "cash-out")]);
+  const w = new RegExp(String.raw`\b${TYPE_WORD}\b`).exec(s);
+  if (w) return leaf("event.type", NEG.test(s) || env.op === "neq" ? "neq" : "eq", typeOf(w[1]));
   return null;
 });
 
 add((env) => {
   const s = env.subject;
-  // event type said in words: "it's an MFS cash-out", "a card payment"
-  const tm = /^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) (transfer|mfs cash-?out|card payment|bill payment|login|sim swap|password reset|salary credit)\b/.exec(s.trim());
-  if (tm && !env.op && !/\b(?:npsb|beftn|rtgs|internal|sent|over|via|through|made|from|to)\b/.test(s)) {
-    const map = {
-      transfer: "TRANSFER",
-      "mfs cash-out": "MFS_CASHOUT",
-      "mfs cashout": "MFS_CASHOUT",
-      "card payment": "CARD_TXN",
-      "bill payment": "BILL_PAY",
-      login: "LOGIN",
-      "sim swap": "SIM_SWAP",
-      "password reset": "PASSWORD_RESET",
-      "salary credit": "SALARY_CREDIT",
-    };
-    return leaf("event.type", "eq", map[tm[1]]);
+  // event type said in words: "it's an MFS cash-out", "it is not a login"
+  const tm = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is)? ?(not |isn't |is not )?(?:an?|the) ${TYPE_WORD}$`).exec(s.trim());
+  if (tm && !env.op) return leaf("event.type", tm[1] ? "neq" : "eq", typeOf(tm[2]));
+  const loose = new RegExp(String.raw`^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) ${TYPE_WORD}\b`).exec(s.trim());
+  if (loose && !env.op && !/\b(?:npsb|beftn|rtgs|internal|sent|over|via|through|made|from|to)\b/.test(s)) {
+    return leaf("event.type", "eq", typeOf(loose[1]));
   }
   return null;
 });
