@@ -207,3 +207,9 @@ test("every way of saying whether this event counts", () => {
     assert.deepEqual(whenOf(`Hold it as mule activity when ${clause}${tail}`), { fact, op: "gte", value: 3 }, clause);
   }
 });
+
+test("every way of saying a window", () => {
+  for (const w of ["in the 45 minutes before this event", "during the 45 minutes before this event", "over the 45 minutes before this one", "within the 45 minutes before this one", "in the 45-minute window before this one", "in the past 45 minutes"]) {
+    assert.deepEqual(whenOf(`Hold it as an account takeover when the number of failed logins by this customer ${w} is 2 or more, and keep checking the rest.`), { fact: "f.failed_logins_45m", op: "gte", value: 2 }, w);
+  }
+});

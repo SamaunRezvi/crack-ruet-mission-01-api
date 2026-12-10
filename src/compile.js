@@ -72,6 +72,8 @@ function prepare(raw) {
   });
   // Asides on whether this event counts become one plain phrase, without commas.
   s = s.replace(EXCLUDE_RE, " ").replace(INCLUDE_AFTER_RE, " including this one ").replace(INCLUDE_BEFORE_RE, " including this one ");
+  // Every way of saying a window becomes "in the N minutes".
+  s = s.replace(/\b(?:in|during|over|within|across|throughout|for) the ((?:last |past |previous )?\d+)[ -]minutes?(?: window| period| span| stretch)?\b/gi, "in the $1 minutes");
   s = s.replace(LINK_RE, " , and ");
   s = s.replace(/\(\s*\d+\s*\)\s*/g, " ; ");
   s = s.replace(KIND_OR_RE, "$1/");
