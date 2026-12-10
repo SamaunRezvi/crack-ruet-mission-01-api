@@ -403,3 +403,16 @@ test("numbers with separators, decimals, and the unit said first", () => {
   assert.deepEqual(h("the amount is more than 30000.50 Taka"), AMT("gt", 30000.5));
   assert.deepEqual(h("the hour is one of 10,20"), { fact: "txn.hour", op: "in", value: [10, 20] });
 });
+
+test("numbers in words, short minutes, within N minutes and N minutes before this one", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("there were three or more failed logins for the customer in the last 25 minutes"), { fact: "f.failed_25m", op: "gte", value: 3 });
+  assert.deepEqual(h("the customer had at least five failed logins in the last 25 mins"), { fact: "f.failed_25m", op: "gte", value: 5 });
+  assert.deepEqual(h("the SIM was swapped in the last sixty minutes"), { fact: "f.mins_since_sim_swap", op: "lte", value: 60 });
+  assert.deepEqual(h("the amount is at least twenty-five thousand Taka"), { fact: "event.amount", op: "gte", value: 25000 });
+  assert.deepEqual(h("the amount is at least one lakh Taka"), { fact: "event.amount", op: "gte", value: 100000 });
+  assert.deepEqual(h("the SIM was swapped within 60 minutes"), { fact: "f.mins_since_sim_swap", op: "lte", value: 60 });
+  assert.deepEqual(h("the SIM was swapped no more than 60 minutes before this payment"), { fact: "f.mins_since_sim_swap", op: "lte", value: 60 });
+  assert.deepEqual(h('the memo is "five thousand"'), { fact: "event.memo", op: "eq", value: "five thousand" });
+  assert.deepEqual(whenOf("Two things must be true. The payee is new. The amount is at least 5000 Taka. Hold it with no fraud reason and keep checking the rest."), { all: [NEW, { fact: "event.amount", op: "gte", value: 5000 }] });
+});

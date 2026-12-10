@@ -17,6 +17,24 @@ const EMPTY_LIST_RE = new RegExp(
   String.raw`\b${LIST_OPS}an empty list(?: of values)?(?:\s*,?\s*which is (?:never|always) true)?`,
   "gi"
 );
+// Numbers said in words. "one" stays a word ("this one", "any one of") unless a hundred or more follows.
+const SMALL_NUM = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS_NUM = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const UNIT_NUM = { one: 1, ...SMALL_NUM };
+const SCALE_NUM = { hundred: 100, thousand: 1000, lakh: 100000, lac: 100000 };
+function numberWords(s) {
+  const unit = Object.keys(UNIT_NUM).join("|");
+  const tens = Object.keys(TENS_NUM).join("|");
+  s = s.replace(new RegExp(String.raw`\b(${tens})[- ](${unit})\b`, "gi"), (m, t, u) => String(TENS_NUM[t.toLowerCase()] + UNIT_NUM[u.toLowerCase()]));
+  s = s.replace(new RegExp(String.raw`\b(${unit}|${tens}|a|\d+) (hundred|thousand|lakh|lac)\b`, "gi"), (m, n, k) => {
+    const w = n.toLowerCase();
+    const base = /^\d+$/.test(w) ? Number(w) : w === "a" ? 1 : UNIT_NUM[w] || TENS_NUM[w];
+    return String(base * SCALE_NUM[k.toLowerCase()]);
+  });
+  s = s.replace(new RegExp(String.raw`\b(${Object.keys(SMALL_NUM).join("|")}|${tens})\b(?! (?:things|conditions|of (?:these|them|the following)))`, "gi"), (m) => String(SMALL_NUM[m.toLowerCase()] || TENS_NUM[m.toLowerCase()]));
+  return s;
+}
+
 // Values joined by "or" or "nor" are a list said loosely: give them the list words.
 const VITEM = String.raw`(?:Q\d+Q|${ENUM_WORDS})`;
 const VRUN = String.raw`(${VITEM}(?:\s*,\s*${VITEM})*)\s*,?`;
@@ -136,10 +154,15 @@ function prepare(raw) {
   s = s.replace(/\breceiving account\b/gi, "payee account");
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
+  s = numberWords(s);
   // "30,000" and "1,00,000" are one number; "Tk 500", "BDT 500" and the taka sign name the unit first
   s = s.replace(/\b(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})\b(?![.,]?\d)/g, (m) => m.replace(/,/g, ""));
   s = s.replace(/(?:\b(?:Tk|BDT)\.?|৳)\s*(\d+(?:\.\d+)?)\b/gi, "$1 Taka");
   s = s.replace(/\b(\d+(?:\.\d+)?) (?:Taka|Tk\.?|BDT) (?:Taka|Tk\.?|BDT)\b/gi, "$1 Taka");
+  // "25 mins", "within 60 minutes", "60 minutes before this payment"
+  s = s.replace(/\b(\d+) ?(?:mins?|minute)\b\.?/gi, "$1 minutes");
+  s = s.replace(/\bwithin (\d+) minutes\b(?! (?:of|after|before)\b)/gi, "in the last $1 minutes");
+  s = s.replace(/(?<!\bthe (?:last |past |previous )?)\b(\d+) minutes (?:before|prior to) (?:this|the current) (?:one|payment|event|transaction|transfer|cash-out|login)\b/gi, "$1 minutes ago");
   // Windows said in hours are minutes: "in the last hour", "over the past 2 hours", "2 hours ago"
   s = s.replace(/\b(in|during|over|within|across|throughout|for) the (last |past |previous )?(?:(\d+) hours?|(half an hour|half hour|half-hour)|hour)\b(?! of\b)(?!\s+\d)/gi, (m, p, l, n, half) => `${p} the ${l || ""}${n ? Number(n) * 60 : half ? 30 : 60} minutes`);
   s = s.replace(/\b(?:(\d+) hours?|(an|one) hour|(half an) hour)( ago| before| earlier| or (?:less|more))\b/gi, (m, n, one, half, tail) => `${n ? Number(n) * 60 : half ? 30 : 60} minutes${tail}`);
