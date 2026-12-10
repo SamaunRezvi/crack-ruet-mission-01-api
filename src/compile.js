@@ -184,9 +184,11 @@ function prepare(raw) {
   s = s.replace(KIND_SERIES_LEAD_RE, (_, series) => ` ${series.replace(/\s*,\s*/g, "/")} `);
   s = s.replace(KIND_SERIES_DASH_RE, (_, series) => ` ${series.replace(/\s*,\s*/g, "/")} `);
   s = s.replace(KIND_SERIES_OF_RE, (_, head, series) => `${head}${series.replace(/\s*,\s*/g, "/")}`);
-  // A parenthesis only lists the kinds an outgoing payment can be.
+  // A parenthesis lists the kinds an outgoing payment can be; around a whole clause it is only brackets.
   s = s.replace(/\(([^)]*)\)/g, (_, inner) =>
-    ` ${inner.replace(/\s*,\s*/g, "/").replace(/\s+or\s+/gi, "/").replace(/\s+and\s+/gi, "/")} `
+    /\b(?:is|are|was|were|has|have|had|OR_MORE|OR_LESS)\b|\d/i.test(inner)
+      ? ` ${inner} `
+      : ` ${inner.replace(/\s*,\s*/g, "/").replace(/\s+or\s+/gi, "/").replace(/\s+and\s+/gi, "/")} `
   );
   return { text: s.replace(/\s+/g, " ").trim(), quotes, lists };
 }

@@ -439,3 +439,10 @@ test("other words for a device change", () => {
   assert.deepEqual(h("the device was not changed in the last 30 minutes"), { not: DC });
   assert.deepEqual(h("the customer changed to a different device less than 30 minutes ago"), { fact: "f.mins_since_device_change", op: "lt", value: 30 });
 });
+
+test("brackets around a whole clause are only brackets", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(whenOf("If (the amount is 30000 Taka or more) then hold it for the analysts with no fraud reason and keep checking the rest."), { fact: "event.amount", op: "gte", value: 30000 });
+  assert.deepEqual(h("the amount is (at least) 5000 Taka"), { fact: "event.amount", op: "gte", value: 5000 });
+  assert.deepEqual(h("the payee is new (never paid before)"), NEW);
+});
