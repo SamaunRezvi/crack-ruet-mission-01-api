@@ -259,3 +259,23 @@ test("a counted window the table does not define reads a missing fact", async ()
   });
   assert.equal(r.when.fact.startsWith("unknown."), true);
 });
+
+test("several matched rules: strictest decision, every reason in order", async () => {
+  await start("M1", 100000, {
+    hold_capacity_per_hour: 5,
+    rules: {
+      version: "R-1",
+      default: { decision: "APPROVE", reason: "NONE" },
+      rules: [
+        { id: "R-1", priority: 1, enabled: true, text: "Hold it for the analysts as an account takeover when the amount is 100 Taka or more, and keep checking the rest." },
+        { id: "R-2", priority: 2, enabled: true, text: "Decline it as mule activity and freeze the account when the amount is 200 Taka or more, and keep checking the rest." },
+        { id: "R-3", priority: 3, enabled: true, text: "Hold it for the analysts as an account takeover when the amount is 300 Taka or more, and keep checking the rest." },
+      ],
+    },
+  });
+  const res = await post(cash("M1", 2, 400, 1));
+  assert.equal(res.body.decision, "DECLINE");
+  assert.deepEqual(res.body.matched_rules, ["R-1", "R-2", "R-3"]);
+  assert.deepEqual(res.body.reason_codes, ["ACCOUNT_TAKEOVER", "MULE_ACTIVITY", "ACCOUNT_TAKEOVER"]);
+  assert.deepEqual(res.body.actions, [{ type: "FREEZE", account_id: "A-1" }]);
+});
