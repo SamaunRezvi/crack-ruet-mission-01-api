@@ -434,6 +434,16 @@ function parseGroup(s, ctx) {
 
   // Top level first: "either A or B, and C" is a group and then a clause.
   const split = splitTop(s);
+  // "dormant, meaning they were last active 180 days ago": the restatement is the clause.
+  for (let i = 0; i + 1 < split.items.length; i++) {
+    const m = /^(?:meaning|that is|i\.e\.|in other words|which means|so)\b[\s,]*(?:that\s+)?/i.exec(split.items[i + 1]);
+    if (m && !FILLER_FRAGMENT.test(split.items[i + 1])) {
+      split.items[i + 1] = split.items[i + 1].slice(m[0].length);
+      split.items.splice(i, 1);
+      split.joiners.splice(i, 1);
+      i -= 1;
+    }
+  }
   // Words left over from the outcome ("also", "but first") are not clauses.
   const keep = split.items.map((t) => !FILLER_FRAGMENT.test(t));
   const items = split.items.filter((_, i) => keep[i]);
@@ -580,6 +590,11 @@ function parseAtom(rawText, ctx) {
   // "it's a transfer of more than 30000 Taka" is the kind and the amount
   const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is) (.+)$/i.exec(rawText.trim());
   if (sized && /\d/.test(sized[2])) {
+    // "a transfer of 30000 Taka or more to a payee they have never paid before" is three clauses
+    const to = /^(.*?\d.*?)\s+(to (?:a|the|this|that|an) (?:new )?payee\b.*)$/i.exec(sized[2]);
+    if (to) {
+      return { all: [parseAtom(`it's ${sized[1]}`, ctx), parseAtom(`the amount is ${to[1]}`, ctx), parseAtom(`it's ${sized[1]} ${to[2]}`, ctx)] };
+    }
     return { all: [parseAtom(`it's ${sized[1]}`, ctx), parseAtom(`the amount is ${sized[2]}`, ctx)] };
   }
   const joined = splitJoined(rawText, ctx);

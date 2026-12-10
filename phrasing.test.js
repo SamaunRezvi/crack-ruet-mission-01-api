@@ -235,3 +235,17 @@ test("no fraud reason said in other forms", () => {
     assert.deepEqual(r.when, RTGS, text);
   }
 });
+
+test("a transfer with its amount and its payee is three clauses", () => {
+  assert.deepEqual(
+    whenOf("Decline it as a dormant reactivation and keep checking the rest when the customer was last active 180 days or more before tonight and sends a transfer of 30000 Taka or more to a payee they have never paid before."),
+    { all: [{ fact: "event.customer.last_active_days", op: "gte", value: 180 }, { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gte", value: 30000 }, NEW] }] }
+  );
+});
+
+test("a restatement after meaning replaces the vaguer words before it", () => {
+  assert.deepEqual(
+    whenOf("Hold it as a dormant reactivation when the account has been dormant, meaning the customer was last active 180 days or more before tonight, and keep checking the rest."),
+    { fact: "event.customer.last_active_days", op: "gte", value: 180 }
+  );
+});
