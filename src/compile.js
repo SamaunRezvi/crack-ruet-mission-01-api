@@ -125,7 +125,7 @@ const REASON_PHRASES = [
   [/\bas (?:an? )?social engineering scam\b/i, "SOCIAL_ENGINEERING_SCAM"],
   [/\bas (?:an? )?card testing\b/i, "CARD_TESTING"],
   [/\bas (?:an? )?dormant reactivation\b/i, "DORMANT_REACTIVATION"],
-  [/\bwith no fraud reason\b|\bwith no reason\b/i, "NONE"],
+  [/\b(?:(?:with|for|and|giving|citing|under|using) )?(?:the reason )?no fraud reason\b|\bwith no reason\b/i, "NONE"],
 ];
 
 // The reason code itself, said directly ("with reason CARD_TESTING").

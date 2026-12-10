@@ -227,3 +227,11 @@ test("a quoted value keeps every character exactly as said", () => {
   const curly = String.fromCharCode(0x201c) + "Dhaka" + String.fromCharCode(0x201d);
   assert.deepEqual(whenOf(`Hold it as mule activity when where this event was made is ${curly}, and keep checking the rest.`), { fact: "event.geo", op: "eq", value: "Dhaka" });
 });
+
+test("no fraud reason said in other forms", () => {
+  for (const text of ["Approve it, no fraud reason, when the rail is RTGS, and keep checking the rest.", "Approve it for no fraud reason when the rail is RTGS, and keep checking the rest.", "Approve it with no fraud reason when the rail is RTGS, and keep checking the rest."]) {
+    const r = compileRule({ id: "R", priority: 1, enabled: true, text });
+    assert.equal(r.then.reason, "NONE", text);
+    assert.deepEqual(r.when, RTGS, text);
+  }
+});
