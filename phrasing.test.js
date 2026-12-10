@@ -500,3 +500,11 @@ test("a segment denial is only the one said next to it, no memo, the reset metho
   assert.deepEqual(h('the reset was done by "SMS"'), { fact: "f.last_reset_method", op: "eq", value: "SMS" });
   assert.deepEqual(h("the reset happened in the last 30 minutes"), { fact: "f.mins_since_reset", op: "lte", value: 30 });
 });
+
+test("items marked 1) or a), dash bullets after a colon, and as well as", () => {
+  const AMT = { fact: "event.amount", op: "gte", value: 20000 };
+  assert.deepEqual(whenOf("Hold it as mule activity and keep checking the rest when all of these are true: 1) the payee is new, 2) the amount is at least 20000 Taka, 3) it's a transfer."), { all: [NEW, AMT, { fact: "event.type", op: "eq", value: "TRANSFER" }] });
+  assert.deepEqual(whenOf("Hold it as mule activity and keep checking the rest when all of these are true: - the payee is new - the amount is at least 20000 Taka."), { all: [NEW, AMT] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the payee is new as well as the amount being at least 20000 Taka, and keep checking the rest."), { all: [NEW, AMT] });
+  assert.deepEqual(whenOf("Hold it as mule activity when any one of these is true: a) the payee is new, b) the amount is at least 20000 Taka. Keep checking the rest."), { any: [NEW, AMT] });
+});
