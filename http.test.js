@@ -85,6 +85,10 @@ test("validation errors", async () => {
   assert.deepEqual(await post({ ...base_, session_id: "X-none" }), { status: 400, body: { error: "UNKNOWN_SESSION" } });
   assert.deepEqual(await post({ ...base_, session_id: "X", type: "NOPE" }), { status: 400, body: { error: "UNKNOWN_TYPE" } });
   assert.deepEqual(await post({ ...base_, session_id: "X", ts: "yesterday" }), { status: 400, body: { error: "INVALID_FIELD" } });
+  assert.deepEqual(
+    await post({ ...base_, session_id: "X", received_at: "2026-12-10T21:59:59+06:00" }),
+    { status: 400, body: { error: "INVALID_FIELD" } }
+  );
 
   await start("V1");
   assert.equal((await post({ ...cash("V1", 2, 100, 1), amount: -5 })).body.error, "INVALID_FIELD");

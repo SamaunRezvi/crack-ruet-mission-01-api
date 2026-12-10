@@ -230,6 +230,8 @@ function checkEnvelope(body) {
   check.str(body.type);
   check.ts(body.ts);
   check.ts(body.received_at);
+  // The bank never receives an event before it happened
+  if (parseTs(body.received_at).sec < parseTs(body.ts).sec) throw invalid();
   if (!EVENT_TYPES.has(body.type)) throw new Invalid(400, "UNKNOWN_TYPE");
 }
 
