@@ -177,6 +177,18 @@ node scripts/replay.js http://localhost:3000
 
 `npm test` runs the rule phrasing, ledger, ordering and HTTP tests. The replay script sends the practice night to a running server and compares every answer with the expected one.
 
+Try your own cases:
+
+```bash
+# what a spoken rule compiles to, and which parts are not in the keyword table
+node scripts/compile.js "Hold it for the analysts as mule activity when the amount is 5000 Taka or more, and keep checking the rest."
+
+# send a night of events in order and print every answer
+node scripts/send.js http://localhost:3000 examples/edge-night.json
+```
+
+`examples/edge-night.json` covers a hold, a used up hold capacity, a freeze, a frozen account, money in to a frozen account, a duplicate, a changed payload and the 400 errors. Copy it and change any event to test another case.
+
 ### Environment Variables
 
 | Variable | Description |
