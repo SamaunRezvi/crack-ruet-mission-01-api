@@ -432,7 +432,7 @@ add((env) => {
   const s = env.subject;
   const m = /\b(?:event|transaction|kind of event) type\b|\btype of (?:the )?event\b|\bkind of event\b/.exec(s);
   if (!m) return null;
-  if (typeof env.value === "string" && env.op) return leaf("event.type", env.op, env.value);
+  if ((typeof env.value === "string" || Array.isArray(env.value)) && env.op) return leaf("event.type", env.op, env.value);
   const w = new RegExp(String.raw`\b${TYPE_WORD}\b`).exec(s);
   if (w) return leaf("event.type", NEG.test(s) || env.op === "neq" ? "neq" : "eq", typeOf(w[1]));
   return null;
@@ -441,6 +441,12 @@ add((env) => {
 add((env) => {
   const s = env.subject;
   // event type said in words: "it's an MFS cash-out", "it is not a login"
+  // "a transfer or a card payment", "a transfer, cash-out or card payment"
+  const many = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is)? ?(not |isn't |is not )?((?:an? )?${TYPE_WORD}(?:/(?:an? )?${TYPE_WORD})+)$`).exec(s.trim());
+  if (many && !env.op) {
+    const types = [...many[2].matchAll(new RegExp(TYPE_WORD, "g"))].map((x) => typeOf(x[1]));
+    return leaf("event.type", many[1] ? "not_in" : "in", types);
+  }
   const tm = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is|it|this|the event|the transaction|(?:the customer|they|he|she) (?:is|are) (?:sending|making|doing|paying)|(?:the customer|they|he|she) (?:sends?|makes?|does))? ?(not |isn't |is not |wasn't |was not )?(?:an?|the) ${TYPE_WORD}$`).exec(s.trim());
   if (tm && !env.op) return leaf("event.type", tm[1] ? "neq" : "eq", typeOf(tm[2]));
   const loose = new RegExp(String.raw`^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) ${TYPE_WORD}\b`).exec(s.trim());

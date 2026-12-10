@@ -584,3 +584,15 @@ test("agents counted without the word different are still distinct agents", () =
   assert.deepEqual(h("the account has used more than 2 agents in the last 90 minutes"), { fact: "f.agents_90m", op: "gt", value: 2 });
   assert.deepEqual(h("the account cashed out 3 or more times in the last 10 minutes"), { fact: "f.cashouts_10m", op: "gte", value: 3 });
 });
+
+test("a list of event kinds is one of those types", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const TYPE = (op, value) => ({ fact: "event.type", op, value });
+  assert.deepEqual(h('the event type is one of "TRANSFER", "CARD_TXN"'), TYPE("in", ["TRANSFER", "CARD_TXN"]));
+  assert.deepEqual(h("the event type is TRANSFER or CARD_TXN"), TYPE("in", ["TRANSFER", "CARD_TXN"]));
+  assert.deepEqual(h("it is a transfer or a card payment"), TYPE("in", ["TRANSFER", "CARD_TXN"]));
+  assert.deepEqual(h("it is a transfer, cash-out or card payment"), TYPE("in", ["TRANSFER", "MFS_CASHOUT", "CARD_TXN"]));
+  assert.deepEqual(h("it is not a transfer or a cash-out"), TYPE("not_in", ["TRANSFER", "MFS_CASHOUT"]));
+  assert.deepEqual(h('the kind of event is none of "BILL_PAY", "CARD_TXN"'), TYPE("not_in", ["BILL_PAY", "CARD_TXN"]));
+  assert.deepEqual(h("it is a transfer, a cash-out, or a card payment and the amount is at least 5000 Taka"), { all: [TYPE("in", ["TRANSFER", "MFS_CASHOUT", "CARD_TXN"]), { fact: "event.amount", op: "gte", value: 5000 }] });
+});

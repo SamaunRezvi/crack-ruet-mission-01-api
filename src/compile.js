@@ -8,7 +8,7 @@ const NEVER = { fact: "unknown.never", op: "eq", value: 0 };
 // ---------- text preparation ----------
 
 // Published enum values may be said as plain words inside a list.
-const ENUM_WORDS = String.raw`(?:18-25|26-35|36-45|46-59|60\+|NPSB|BEFTN|RTGS|INTERNAL|ONLINE|POS|ELDERLY|STUDENT|SALARIED|BUSINESS|EXPAT_FAMILY|GENERAL|FRAUD|LEGIT)(?![\w+-])`;
+const ENUM_WORDS = String.raw`(?:18-25|26-35|36-45|46-59|60\+|MFS_CASHOUT|CARD_TXN|BILL_PAY|TRANSFER|LOGIN|DEVICE_CHANGE|SIM_SWAP|PASSWORD_RESET|BENEFICIARY_ADD|SALARY_CREDIT|REMITTANCE_IN|ANALYST_VERDICT|NPSB|BEFTN|RTGS|INTERNAL|ONLINE|POS|ELDERLY|STUDENT|SALARIED|BUSINESS|EXPAT_FAMILY|GENERAL|FRAUD|LEGIT)(?![\w+-])`;
 const ITEM = String.raw`(?:${ENUM_WORDS}|(?:the (?:number|string|boolean)\s+)?(?:Q\d+Q|-?\d+(?![\w-])|true|false)|null)`;
 const SEP = String.raw`(?:\s*,\s*and|\s*,\s*or|\s*,|\s+and|\s+or)\s*`;
 const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of|(?:mentions|includes|contains|has) (?:any|one) of|(?:by|via|through|using|with|in|from|at|to) (?:one of|none of))(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
@@ -125,13 +125,15 @@ const EXCLUDE_RE = new RegExp(
 );
 
 const KIND = String.raw`(?:sent |made )?(?:transfers?|(?:MFS )?cash-?outs?|card payments?|bill payments?|logins?|logged in|log in)`;
-const KIND_OR_RE = new RegExp(String.raw`\b(${KIND})\s+(?:or|and)\s+(?=(?:an? )?${KIND})`, "gi");
+const KIND_OR_RE = new RegExp(String.raw`\b(${KIND})\s*,?\s+(?:or|and)\s+(?=(?:an? )?${KIND})`, "gi");
 const KIND_ITEM = String.raw`(?:an? )?${KIND}(?:/(?:an? )?${KIND})*`;
 const KIND_SERIES = String.raw`(${KIND_ITEM}(?:\s*,\s*${KIND_ITEM})+)`;
 const KIND_SERIES_LEAD_RE = new RegExp(
   String.raw`(?:\s*,\s*|\s+-\s+|\s+)(?:meaning|whether|namely|that is|i\.e\.|so|which are|be they)\s+${KIND_SERIES}\s*(?:,|\s-(?=\s))?`,
   "gi"
 );
+// "it is a transfer, cash-out or card payment": the kind said as a list right after "is"
+const KIND_SERIES_IS_RE = new RegExp(String.raw`(\b(?:it is|it's|this is|the event is|the transaction is|is|not) )(${KIND_ITEM}(?:\s*,\s*${KIND_ITEM})+)(?=\s*(?:,|and\b|$|\.))`, "gi");
 const KIND_SERIES_DASH_RE = new RegExp(String.raw`\s+-\s+${KIND_SERIES}\s+-(?=\s)`, "gi");
 const KIND_SERIES_OF_RE = new RegExp(String.raw`(\b(?:number of|amount of|sum of|total of|of earlier|earlier)\s+)${KIND_SERIES}`, "gi");
 
@@ -241,6 +243,7 @@ function prepare(raw) {
   s = s.replace(KIND_OR_RE, "$1/");
   // "outgoing payments, meaning transfers, MFS cash-outs, card payments or bill payments,"
   s = s.replace(KIND_SERIES_LEAD_RE, (_, series) => ` ${series.replace(/\s*,\s*/g, "/")} `);
+  s = s.replace(KIND_SERIES_IS_RE, (_, lead, series) => `${lead}${series.replace(/\s*,\s*/g, "/")}`);
   s = s.replace(KIND_SERIES_DASH_RE, (_, series) => ` ${series.replace(/\s*,\s*/g, "/")} `);
   s = s.replace(KIND_SERIES_OF_RE, (_, head, series) => `${head}${series.replace(/\s*,\s*/g, "/")}`);
   // A parenthesis lists the kinds an outgoing payment can be; around a whole clause it is only brackets.
