@@ -48,7 +48,9 @@ function inferFeature(env) {
 
   // kind
   let kind = null;
-  const minsSince = /\bminutes? (?:ago|since)\b|\bsince\b.*\b(?:last|latest|most recent)|\btime since\b|\bhow long\b|\b(?:last|latest|most recent)\b.*\bminutes? ago\b/.test(env.full);
+  const minsSince =
+    (/\bminutes?\b/.test(env.full) && /\b(?:ago|since|passed|elapsed)\b/.test(env.full)) ||
+    /\btime since\b|\bhow long\b/.test(env.full);
   if (minsSince && !/\bnumber of\b|\bhow many\b/.test(s)) kind = "since";
   else if (/\b(?:total|sum|combined|altogether|add up|adds up)\b/.test(s)) kind = "sum";
   else if (/\b(?:largest|biggest|highest|maximum|greatest|max)\b/.test(s)) kind = "max";
@@ -102,7 +104,7 @@ function featureLeaf(env) {
   if (f.pwReset && /\b(?:latest|last|most recent|previous|earlier)\b/.test(s) && /\b(?:method|by|via|through|using)\b|reset/.test(s) && env.value !== null && typeof env.value !== "number") {
     return withCompare("f.last_reset_method", env);
   }
-  if (/\bnew device\b|\bchanged to\b|\bmoved to\b/.test(s) && /\b(?:latest|last|most recent)\b/.test(s)) {
+  if (/\bnew device\b/.test(s) || (/\b(?:changed to|moved to)\b/.test(s) && /\b(?:latest|last|most recent)\b/.test(s))) {
     return withCompare("f.new_device", env);
   }
 
@@ -318,6 +320,17 @@ function enumLeaf(fact, kind, env) {
   if (word) return leaf(fact, negated ? "neq" : "eq", word);
   return null;
 }
+
+add((env) => {
+  const s = env.subject;
+  const m = /\b(?:event|transaction|kind of event) type\b/.exec(s);
+  if (!m) return null;
+  const map = { transfer: "TRANSFER", "mfs cash-out": "MFS_CASHOUT", mfs_cashout: "MFS_CASHOUT", card_txn: "CARD_TXN", "card payment": "CARD_TXN", bill_pay: "BILL_PAY", "bill payment": "BILL_PAY", login: "LOGIN" };
+  if (typeof env.value === "string" && env.op) return leaf("event.type", env.op, env.value);
+  const w = /\b(transfer|mfs cash-?out|mfs_cashout|card payment|card_txn|bill payment|bill_pay|login)\b/.exec(s);
+  if (w) return leaf("event.type", NEG.test(s) ? "neq" : "eq", map[w[1].replace("cashout", "cash-out")]);
+  return null;
+});
 
 add((env) => {
   const s = env.subject;

@@ -55,11 +55,11 @@ function prepare(raw) {
 // ---------- outcome ----------
 
 const REASON_PHRASES = [
-  [/\bas an? account[- ]takeover\b/i, "ACCOUNT_TAKEOVER"],
-  [/\bas an? mule activity\b|\bas mule activity\b/i, "MULE_ACTIVITY"],
-  [/\bas an? social engineering scam\b|\bas social engineering scam\b/i, "SOCIAL_ENGINEERING_SCAM"],
-  [/\bas card testing\b|\bas an? card testing\b/i, "CARD_TESTING"],
-  [/\bas an? dormant reactivation\b|\bas dormant reactivation\b/i, "DORMANT_REACTIVATION"],
+  [/\bas (?:an? )?account[- ]takeover\b/i, "ACCOUNT_TAKEOVER"],
+  [/\bas (?:an? )?mule activity\b/i, "MULE_ACTIVITY"],
+  [/\bas (?:an? )?social engineering scam\b/i, "SOCIAL_ENGINEERING_SCAM"],
+  [/\bas (?:an? )?card testing\b/i, "CARD_TESTING"],
+  [/\bas (?:an? )?dormant reactivation\b/i, "DORMANT_REACTIVATION"],
   [/\bwith no fraud reason\b|\bwith no reason\b/i, "NONE"],
 ];
 

@@ -9,6 +9,8 @@ const CASES = [
   ["the customer has failed to log in 3 or more times in the 20 minutes before this event", "f.failed_logins_20m", "gte", 3],
   ["the customer has failed to log in 1 or more times in the 25 minutes before this event", "f.failed_25m", "gte", 1],
   ["the customer's latest password reset was 30 minutes ago or less", "f.mins_since_reset", "lte", 30],
+  ["fewer than 60 minutes have passed since the customer's SIM was swapped", "f.mins_since_sim_swap", "lt", 60],
+  ["the new device from the customer's change is something other than \"D-1\"", "f.new_device", "neq", "D-1"],
   ["the customer's latest device change was more than 5 minutes ago", "f.mins_since_device_change", "gt", 5],
   ["the customer's last failed login was less than 10 minutes ago", "f.mins_since_fail", "lt", 10],
   ["the customer's last successful login was 120 minutes ago or more", "f.mins_since_login", "gte", 120],
