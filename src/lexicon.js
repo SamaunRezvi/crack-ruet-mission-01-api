@@ -29,7 +29,7 @@ function inferFeature(env) {
   const okLogin = /\b(?:successful|successfully|succeeded)\b/.test(s) && !failed;
   const login = /\blog(?:in|ins|-in|ged in| in)\b|\bsign(?:ed)?[- ]in\b|\blogged\b/.test(s);
   const simSwap = /\bsim\b/.test(s);
-  const pwReset = /\bpassword\b/.test(s);
+  const pwReset = /\bpassword\b|\breset\b/.test(s);
   const devChange = /\b(?:device|phone|handset) (?:change|changes|changed|(?:was|has|had|wasn't|hasn't|hadn't)(?: not)?(?: been)? (?:changed|switched|replaced))\b|\b(?:switched|moved|changed) (?:over )?to (?:a )?(?:new|different|another) (?:device|phone|handset)\b|\bchange[ds]? (?:their|the|his|her) (?:device|phone|handset)\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
   const outgoing = /\boutgoing\b|\b(?:sent|sends?|paid|pays?|moved|spent|spends?) out\b|\bmoney out\b|\bout of (?:the|this) account\b/.test(s);
   const transfer = /\btransfers?\b/.test(s);
@@ -121,7 +121,7 @@ function featureLeaf(env) {
     const name = f.types.has("MFS_CASHOUT") || /cash-?out/.test(s) ? "last_out_memo" : "last_memo";
     return withCompare("f." + name, env);
   }
-  if (f.pwReset && /\b(?:latest|last|most recent|previous|earlier)\b/.test(s) && /\b(?:method|by|via|through|using)\b|reset/.test(s) && env.value !== null && typeof env.value !== "number") {
+  if (f.pwReset && (/\b(?:latest|last|most recent|previous|earlier)\b/.test(s) || /^(?:the |a )?(?:password )?reset(?: method)?$/.test(s.trim())) && /\b(?:method|by|via|through|using)\b|reset/.test(s) && env.value !== null && typeof env.value !== "number") {
     return withCompare("f.last_reset_method", env);
   }
   if (/\bnew device\b/.test(s) || (/\b(?:changed to|moved to|switched to)\b/.test(s) && /\b(?:latest|last|most recent)\b/.test(s))) {
@@ -225,7 +225,9 @@ add((env) => {
   if (!m || !/\b(?:customers?|segment|is|are|an?)\b/.test(s)) return null;
   const word = m[1].replace(/s$/, "").replace("_", " ");
   const map = { student: "STUDENT", salaried: "SALARIED", business: "BUSINESS", elderly: "ELDERLY", "expat family": "EXPAT_FAMILY", expat: "EXPAT_FAMILY", general: "GENERAL" };
-  return leaf("event.customer.segment", NEG.test(s) || env.op === "neq" ? "neq" : "eq", map[word] || map[m[1]]);
+  // only a denial said next to the segment counts ("is not a student"), not one about the payee
+  const near = s.slice(Math.max(0, m.index - 30), m.index);
+  return leaf("event.customer.segment", NEG.test(near) || env.op === "neq" ? "neq" : "eq", map[word] || map[m[1]]);
 });
 
 // counterparty.* built-ins

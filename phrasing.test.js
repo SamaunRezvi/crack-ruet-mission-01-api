@@ -490,3 +490,13 @@ test("a kind of customer doing a kind of payment, and the fallback when the rest
   assert.deepEqual(whenOf("Hold it as mule activity when the customer is sending a transfer, and keep checking the rest."), TR);
   assert.deepEqual(whenOf("Hold it as mule activity when they make a cash-out, and keep checking the rest."), { fact: "event.type", op: "eq", value: "MFS_CASHOUT" });
 });
+
+test("a segment denial is only the one said next to it, no memo, the reset method", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const ELDERLY = { fact: "event.customer.segment", op: "eq", value: "ELDERLY" };
+  assert.deepEqual(h("the customer is elderly and has never paid this payee"), { all: [ELDERLY, NEW] });
+  assert.deepEqual(h("the customer isn't in the elderly segment"), { fact: "event.customer.segment", op: "neq", value: "ELDERLY" });
+  assert.deepEqual(h("there is no memo"), { fact: "event.memo", op: "is_missing", value: null });
+  assert.deepEqual(h('the reset was done by "SMS"'), { fact: "f.last_reset_method", op: "eq", value: "SMS" });
+  assert.deepEqual(h("the reset happened in the last 30 minutes"), { fact: "f.mins_since_reset", op: "lte", value: 30 });
+});

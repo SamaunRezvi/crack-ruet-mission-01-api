@@ -388,7 +388,8 @@ function protect(s) {
     // "is missing", "is null", "has no value" say the same thing; "is not missing" is its opposite
     .replace(/\b(is|are|was|were) not (?:missing|null|MISSINGNULL)\b/gi, "$1 PRESENTVAL")
     .replace(/\b(is|are|was|were|has been) (?:missing|null|absent|unknown|blank|not (?:set|given|provided|recorded|present|available|known))\b/gi, "$1 MISSINGNULL")
-    .replace(/\b(?:has|have|had) no value\b/gi, "is MISSINGNULL");
+    .replace(/\b(?:has|have|had) no value\b/gi, "is MISSINGNULL")
+    .replace(/\bthere (?:is|was) no (memo|note)\b/gi, "the $1 is MISSINGNULL");
 }
 
 const PURE_WINDOW = /^(?:in|during|within) the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?$/i;
