@@ -127,8 +127,9 @@ function runRules(ruleset, ctx) {
   for (const r of matched) top = Math.max(top, SEVERITY[r.then.decision]);
   const winners = matched.filter((r) => SEVERITY[r.then.decision] === top);
   const decision = winners[0].then.decision;
+  // Reasons of every matched rule, in evaluation order, without repeats
   let reasons = [];
-  for (const r of winners) {
+  for (const r of matched) {
     if (!reasons.includes(r.then.reason)) reasons.push(r.then.reason);
   }
   if (reasons.length > 1) reasons = reasons.filter((r) => r !== "NONE");
