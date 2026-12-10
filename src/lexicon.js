@@ -260,8 +260,8 @@ add((env) => {
   const featureish = /\b(?:number of|how many|total|largest|different|distinct|minutes? since|sum of|count|biggest|highest)\b/.test(s);
   if (!featureish && /\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s)) {
     const notNew = /\bnot new\b|\bnot a new\b|\bisn't new\b|\bisn't a new\b|\bno longer new\b/.test(s);
-    const never = !notNew && /\bnever\b|\bnew payee\b|\bis new\b|\bis a new\b|\bfirst[- ]time\b|\b(?:has|have) not (?:paid|sent)\b|\bhaven't\b|\bhasn't\b/.test(s);
-    const already = notNew || /\b(?:has|have|had) (?:already )?(?:paid|sent)\b|\balready (?:paid|sent)\b|\bknown payee\b|\bexisting payee\b|\bpaid before\b/.test(s);
+    const never = !notNew && /\bnever\b|\bnew payee\b|\bis new\b|\bis a new\b|\bfirst[- ]time\b|\bfirst (?:payment|transfer)\b|\bunknown to\b|\b(?:has|have) not (?:paid|sent)\b|\bhaven't\b|\bhasn't\b/.test(s);
+    const already = notNew || /\b(?:has|have|had) (?:already )?(?:paid|sent)\b|\balready (?:paid|sent)\b|\bknown payee\b|\bexisting payee\b|\bpaid before\b|(?<!un)\bknown (?:one|to (?:them|the customer|him|her))\b/.test(s);
     if (never || already) return boolLeaf("counterparty.is_new", env, never);
   }
   return null;

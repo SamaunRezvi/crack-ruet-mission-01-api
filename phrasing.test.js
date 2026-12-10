@@ -533,3 +533,14 @@ test("a channel is the entry mode or the rail, whichever its values name", () =>
   assert.deepEqual(h("the channel is not ONLINE"), { fact: "event.entry_mode", op: "neq", value: "ONLINE" });
   assert.deepEqual(h("the payment channel is one of NPSB, RTGS"), { fact: "event.rail", op: "in", value: ["NPSB", "RTGS"] });
 });
+
+test("more ways to say a new or known payee, and counterparty for payee", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const KNOWN = { fact: "counterparty.is_new", op: "eq", value: false };
+  assert.deepEqual(h("it is the first payment to this payee"), NEW);
+  assert.deepEqual(h("the payee is unknown to the customer"), NEW);
+  assert.deepEqual(h("the counterparty is new"), NEW);
+  assert.deepEqual(h("the payee is a known one"), KNOWN);
+  assert.deepEqual(h('the counterparty\'s bank is "City Bank"'), { fact: "event.counterparty.bank", op: "eq", value: "City Bank" });
+  assert.deepEqual(h("the memo is unknown"), { fact: "event.memo", op: "is_missing", value: null });
+});

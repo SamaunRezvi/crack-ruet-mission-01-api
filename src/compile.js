@@ -191,6 +191,7 @@ function prepare(raw) {
   // Other words for the payee ("beneficiary" keeps its own meaning in the table)
   s = s.replace(/\b(?:recipient|receiver|person being paid|party being paid|person receiving the money)('s)?\b/gi, "payee$1");
   s = s.replace(/\breceiving account\b/gi, "payee account");
+  s = s.replace(/\bcounterparty('s)?(?![.\w])/gi, "payee$1");
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   s = numberWords(s);
@@ -399,7 +400,7 @@ function protect(s) {
     .replace(/\b(?:missing or null|null or missing)\b/gi, "MISSINGNULL")
     // "is missing", "is null", "has no value" say the same thing; "is not missing" is its opposite
     .replace(/\b(is|are|was|were) not (?:missing|null|MISSINGNULL)\b/gi, "$1 PRESENTVAL")
-    .replace(/\b(is|are|was|were|has been) (?:missing|null|absent|unknown|blank|not (?:set|given|provided|recorded|present|available|known))\b/gi, "$1 MISSINGNULL")
+    .replace(/\b(is|are|was|were|has been) (?:missing|null|absent|unknown(?! to\b)|blank|not (?:set|given|provided|recorded|present|available|known))\b/gi, "$1 MISSINGNULL")
     .replace(/\b(?:has|have|had) no value\b/gi, "is MISSINGNULL")
     .replace(/\bthere (?:is|was) no (memo|note)\b/gi, "the $1 is MISSINGNULL");
 }
