@@ -604,3 +604,11 @@ test("a label, a quote around the whole text, priority notes and ! are not part 
   }
   assert.deepEqual(whenOf('Hold it as mule activity when the memo is "R-7: x", and keep checking the rest.'), { fact: "event.memo", op: "eq", value: "R-7: x" });
 });
+
+test("other words for the three decisions", () => {
+  const d = (w, r) => { const x = compileRule({ id: "r", text: `${w} when the payee is new, and keep checking the rest.`.replace(/^/, "") }); return x.then.decision; };
+  for (const w of ["Put it on hold", "Send it to the analysts", "Flag it for review"]) assert.equal(d(w), "HOLD", w);
+  for (const w of ["Reject it", "Block it"]) assert.equal(d(w), "DECLINE", w);
+  for (const w of ["Allow it", "Let it through", "Approve this payment"]) assert.equal(d(w), "APPROVE", w);
+  assert.deepEqual(whenOf("Block it as card testing when the payee is new, and keep checking the rest."), NEW);
+});

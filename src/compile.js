@@ -287,7 +287,7 @@ const DECISION_PASSIVE_RE =
   /(?:\b(?:it|this|the (?:payment|transaction|transfer|event|cash-out|card payment|bill payment)|they|these|those)\s+)?\b(?:is|are|gets?|get|be|will be|should be|must be)\s+(held|declined|approved)\b(?:\s+for (?:the )?analysts?(?: review)?)?/i;
 // Words that only lead into the decision ("you should hold it").
 const DECISION_LEAD = String.raw`(?:\b(?:the desk wants you to|the desk asks you to|you should|you must|you need to|you have to|we should|we will|we|please|go ahead and|just|simply)\s+)?`;
-const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?`, "i");
+const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|(?:the|this|that) (?:payment|transaction|transfer|event|cash-out|card payment|bill payment))\b(?:\s+for the analysts)?`, "i");
 // A bare "hold" in "all of these must hold:" is grammar, not the decision.
 const DECISION_BARE_RE = new RegExp(
   String.raw`${DECISION_LEAD}(?<!\b(?:these|those|them|following|must|both|all|which|that|things|conditions|they|also|still|each) )\b(approve|hold|decline)\b(?!\s*[:,]?\s*(?:true|together)\b)(?!\s*:)(?:\s+for the analysts)?`,
@@ -913,6 +913,11 @@ function tidyRuleText(text) {
   if (/^["“].*["”]$/s.test(t) && !/["“”]/.test(t.slice(1, -1))) t = t.slice(1, -1).trim();
   t = t.replace(/^(?:rule\s+)?(?:#?\d{1,4}|[A-Z]{1,6}-[A-Za-z0-9_-]+|R\d+)\s*[:.)-]\s+(?=[A-Za-z])/i, "");
   t = t.replace(/\s*\((?:priority|prio|p)\s*[:=]?\s*\d+\)/gi, "");
+  // Other words for the three decisions
+  t = t
+    .replace(/\b(?:put it on hold|send it to the analysts|flag it for review|flag it|place it on hold)\b/gi, "hold it")
+    .replace(/\b(?:reject|block|deny|refuse) it\b/gi, "decline it")
+    .replace(/\b(?:allow it|let it through|let it pass|clear it)\b/gi, "approve it");
   return t.replace(/!+(?=\s|$)/g, ".");
 }
 
