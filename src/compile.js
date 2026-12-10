@@ -83,8 +83,10 @@ const REASON_CODE_RE =
 const STOP_RE = /(?:\band\s+)?\b(?:do not|don't|do n't|does not|doesn't) check any further rules\b/i;
 const CONTINUE_RE = /(?:\band\s+)?\b(?:keep|continue) checking (?:the rest|the other rules|the remaining rules|the rules)\b/i;
 const FREEZE_RE = /(?:\band\s+)?\bfreeze (?:the|that|this) account\b/i;
-const DECISION_RE = /\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?/i;
-const DECISION_BARE_RE = /\b(approve|hold|decline)\b(?:\s+for the analysts)?/i;
+// Words that only lead into the decision ("you should hold it").
+const DECISION_LEAD = String.raw`(?:\b(?:the desk wants you to|the desk asks you to|you should|you must|you need to|you have to|we should|we will|we|please|go ahead and|just|simply)\s+)?`;
+const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?`, "i");
+const DECISION_BARE_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\b(?:\s+for the analysts)?`, "i");
 
 function extractOutcome(sentence) {
   const out = { decision: null, reason: null, freeze: false, stop: null };

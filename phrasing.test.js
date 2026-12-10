@@ -152,3 +152,8 @@ test("not covers only the clause or group it is said over", () => {
 test("a header inside a list takes the rest of the list", () => {
   assert.deepEqual(whenOf("Hold it as mule activity when all of these are met: the payee is new, any one of these: the rail is RTGS, the amount is less than 100. Keep checking the rest."), { all: [NEW, { any: [RTGS, SMALL] }] });
 });
+
+test("words that only lead into the decision are not conditions", () => {
+  assert.deepEqual(whenOf("If the rail is RTGS, the desk wants you to hold it as mule activity and keep checking the rest."), RTGS);
+  assert.deepEqual(whenOf("In case the rail is RTGS, you should hold it as a dormant reactivation, then keep checking the rest."), RTGS);
+});
