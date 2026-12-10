@@ -181,3 +181,8 @@ test("words that only lead into the decision are not conditions", () => {
   assert.deepEqual(whenOf("If the rail is RTGS, the desk wants you to hold it as mule activity and keep checking the rest."), RTGS);
   assert.deepEqual(whenOf("In case the rail is RTGS, you should hold it as a dormant reactivation, then keep checking the rest."), RTGS);
 });
+
+test("a lead-in like 'This applies when' is not a clause", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity and keep checking the rest. This applies when the rail is RTGS."), RTGS);
+  assert.deepEqual(whenOf("Hold it as mule activity and keep checking the rest. The rule fires if the rail is RTGS."), RTGS);
+});

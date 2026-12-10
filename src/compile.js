@@ -136,7 +136,7 @@ function splitRule(text) {
   return { outcome, condText: parts.join(" ") };
 }
 
-const LEAD_RE = /^(?:if|when|whenever|where|once|in case|provided that|so long as|as long as|for any event where|every time|in the case where|for events where|for any|for every)\b[\s,]*/i;
+const LEAD_RE = /^(?:(?:this|the rule|this rule|it) (?:applies|fires|matches|kicks in|is for the case) (?:when|if|whenever|where)|this is (?:for )?when|if|when|whenever|where|once|in case|provided that|so long as|as long as|for any event where|every time|in the case where|for events where|for any|for every)\b[\s,]*/i;
 
 function tidyCondition(s) {
   let t = s.replace(/\s+/g, " ").trim();
