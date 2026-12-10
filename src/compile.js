@@ -270,6 +270,10 @@ const CONTINUE_MORE_RE = /(?:\b(?:and|but|then)\s+)*\b(?:move on|go on|continue|
 // "but do not freeze the account" says no freeze at all
 const NO_FREEZE_RE = /(?:\b(?:and|but)\s+)?\b(?:do not|don't|does not|doesn't|without|never) (?:freez(?:e|ing)|lock(?:ing)?|block(?:ing)?) (?:the|that|this) account\b/i;
 const FREEZE_MORE_RE = /(?:\b(?:and|also|then)\s+)*\b(?:freezing|lock|locking|block|blocking) (?:the|that|this) account\b(?: too| as well| also)?|(?:\b(?:and)\s+)?(?<!\b(?:when|if|whenever|while|once|unless) )\bthe account (?:is|gets|will be|should be|must be) frozen\b/i;
+// The decision said in the passive: "it should be held", "transfers ... are declined"
+const PASSIVE_DECISION = { held: "HOLD", declined: "DECLINE", approved: "APPROVE" };
+const DECISION_PASSIVE_RE =
+  /(?:\b(?:it|this|the (?:payment|transaction|transfer|event|cash-out|card payment|bill payment)|they|these|those)\s+)?\b(?:is|are|gets?|get|be|will be|should be|must be)\s+(held|declined|approved)\b(?:\s+for (?:the )?analysts?(?: review)?)?/i;
 // Words that only lead into the decision ("you should hold it").
 const DECISION_LEAD = String.raw`(?:\b(?:the desk wants you to|the desk asks you to|you should|you must|you need to|you have to|we should|we will|we|please|go ahead and|just|simply)\s+)?`;
 const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?`, "i");
@@ -298,7 +302,9 @@ function extractOutcome(sentence, allowBare = true) {
   }
   if (out.reason === null) cut(REASON_CODE_RE, (m) => (out.reason = m[1]));
   if (!cut(DECISION_RE, (m) => (out.decision = m[1].toUpperCase())) && allowBare) {
-    cut(DECISION_BARE_RE, (m) => (out.decision = m[1].toUpperCase()));
+    if (!cut(DECISION_BARE_RE, (m) => (out.decision = m[1].toUpperCase()))) {
+      cut(DECISION_PASSIVE_RE, (m) => (out.decision = PASSIVE_DECISION[m[1].toLowerCase()]));
+    }
   }
   return { out, rest: s };
 }
@@ -753,6 +759,14 @@ const hasUnknown = (node) =>
 const hasNumber = (t) => /\d/.test(t.replace(/\b[QL]\d+[QL]\b/gi, " "));
 
 function parseAtom(rawText, ctx) {
+  // "Any payment of ...", "Every card payment of ...", "Transfers of ..." name one payment
+  // only when a size or a payee follows, so "all transfers in the last 30 minutes" stays a feature
+  const ONE = String.raw`(?= (?:of|for|worth|that (?:is|are)|which (?:is|are)|above|over|exceeding|to (?:a|an|the|this|new)\b))`;
+  rawText = rawText
+    .trim()
+    .replace(new RegExp(String.raw`^(?:any|every|each|all)\s+(?=(?:outgoing )?(?:payments?|transactions?|transfers?|(?:MFS )?cash-?outs?|card payments?|bill payments?)${ONE})`, "i"), "a ")
+    .replace(new RegExp(String.raw`^(?:an? )?(transfer|(?:MFS )?cash-?out|card payment|bill payment)s${ONE}`, "i"), (m, k) => `a ${k}`)
+    .replace(/^(?:an? |the )?(?:outgoing )?(?:payments?|transactions?) (?:of|for|worth|that is|which is) (?=more|less|fewer|greater|at (?:least|most)|no |not |over|above|under|below|exactly|up to|exceeding|-?\d|BETWEEN_)/i, "the amount is ");
   // "an elderly customer sends ..." is the segment and then the rest about the customer
   const who = /^(?:an?|the) (elderly|students?|salaried|business|expat family|general)(?: customer| person| client)?('s)? (?!customers?\b)(.+)$/i.exec(rawText.trim());
   if (who && /\b(?:sends?|sent|pays?|paid|makes?|made|transfers?|goes|is|has|had|was|logs?|cash(?:es)?)\b/i.test(who[3])) {

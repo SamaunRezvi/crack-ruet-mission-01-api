@@ -516,3 +516,13 @@ test("a word that appears in the memo is a one-value contains", () => {
   assert.deepEqual(h('the word "urgent" appears in the memo'), URGENT);
   assert.deepEqual(h('the memo includes the word "urgent"'), URGENT);
 });
+
+test("the decision said in the passive, and a rule that opens with the payment it is about", () => {
+  const r = (t) => { const x = compileRule({ id: "r", text: t }); return [x.when, x.then.decision, x.then.freeze, x.stop]; };
+  const T = (value) => ({ fact: "event.type", op: "eq", value });
+  assert.deepEqual(r("Any payment of at least 100000 Taka should be held for the analysts with no fraud reason, and keep checking the rest."), [{ fact: "event.amount", op: "gte", value: 100000 }, "HOLD", false, false]);
+  assert.deepEqual(r("Transfers of more than 50000 Taka to a new payee are held as mule activity; keep checking the rest."), [{ all: [T("TRANSFER"), { fact: "event.amount", op: "gt", value: 50000 }, NEW] }, "HOLD", false, false]);
+  assert.deepEqual(r("Every card payment of more than 20000 Taka is declined as card testing and the account is frozen; don't check any further rules."), [{ all: [T("CARD_TXN"), { fact: "event.amount", op: "gt", value: 20000 }] }, "DECLINE", true, true]);
+  assert.deepEqual(r("If the payee is new, the payment should be held for the analysts as mule activity, and keep checking the rest."), [NEW, "HOLD", false, false]);
+  assert.deepEqual(r("When the amount is at least 70000 Taka, it must be held for the analysts with no fraud reason, and keep checking the rest."), [{ fact: "event.amount", op: "gte", value: 70000 }, "HOLD", false, false]);
+});
