@@ -172,6 +172,15 @@ const REASON_CODE_RE =
 const STOP_RE = /(?:\b(?:and|but|then|after that|afterwards)\s+)*\b(?:do not|don't|do n't|does not|doesn't) check any further rules\b(?: after (?:this|that)(?: one| rule)?| at all)?/i;
 const CONTINUE_RE = /(?:\b(?:and|but|then|still|after that|afterwards)\s+)*\b(?:keep|continue) checking (?:the rest|the other rules|the remaining rules|the rules)\b(?: of (?:the|them|the rules|the ruleset))?(?: rules| as well| too)?/i;
 const FREEZE_RE = /(?:\b(?:and|also|then|and also|as well as)\s+)*\bfreeze (?:the|that|this) account\b(?: too| as well| also)?/i;
+// Other ways of saying stop, go on and freeze, read only after the published ones
+const STOP_MORE_RE = new RegExp(
+  String.raw`(?:\b(?:and|but|then)\s+)*(?:\bstop (?:checking|evaluating|looking at)(?: any)?(?: further| more| other| the remaining| the rest of the)? rules?\b(?: after this(?: one)?)?|\bstop (?:there|here)\b|\bskip (?:all )?(?:the )?(?:remaining|other|rest of the) rules\b|\bno (?:further|more|other) rules (?:should |need to |will |are to )?(?:be |is |are )?(?:checked|evaluated|considered|looked at)\b|\b(?:do not|don't) (?:look at|evaluate|consider|check) (?:any )?(?:of )?(?:the )?(?:other|more|further|remaining) rules\b|\bthis is the last rule(?: to (?:check|be checked))?\b)`,
+  "i"
+);
+const CONTINUE_MORE_RE = /(?:\b(?:and|but|then)\s+)*\b(?:move on|go on|continue|carry on|proceed) (?:to|with) (?:the )?(?:next rules?|other rules|remaining rules|rest(?: of the rules)?)\b|\b(?:check|evaluate) the (?:other|remaining) rules (?:too|as well)\b/i;
+// "but do not freeze the account" says no freeze at all
+const NO_FREEZE_RE = /(?:\b(?:and|but)\s+)?\b(?:do not|don't|does not|doesn't|without|never) (?:freez(?:e|ing)|lock(?:ing)?|block(?:ing)?) (?:the|that|this) account\b/i;
+const FREEZE_MORE_RE = /(?:\b(?:and|also|then)\s+)*\b(?:freezing|lock|locking|block|blocking) (?:the|that|this) account\b(?: too| as well| also)?|(?:\b(?:and)\s+)?(?<!\b(?:when|if|whenever|while|once|unless) )\bthe account (?:is|gets|will be|should be|must be) frozen\b/i;
 // Words that only lead into the decision ("you should hold it").
 const DECISION_LEAD = String.raw`(?:\b(?:the desk wants you to|the desk asks you to|you should|you must|you need to|you have to|we should|we will|we|please|go ahead and|just|simply)\s+)?`;
 const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?`, "i");
@@ -191,9 +200,10 @@ function extractOutcome(sentence, allowBare = true) {
     s = s.slice(0, m.index) + " , " + s.slice(m.index + m[0].length);
     return true;
   };
-  cut(STOP_RE, () => (out.stop = true));
-  cut(CONTINUE_RE, () => (out.stop = false));
-  cut(FREEZE_RE, () => (out.freeze = true));
+  cut(STOP_RE, () => (out.stop = true)) || cut(STOP_MORE_RE, () => (out.stop = true));
+  cut(CONTINUE_RE, () => (out.stop = false)) || cut(CONTINUE_MORE_RE, () => (out.stop = false));
+  cut(NO_FREEZE_RE, () => {});
+  cut(FREEZE_RE, () => (out.freeze = true)) || cut(FREEZE_MORE_RE, () => (out.freeze = true));
   for (const [re, reason] of REASON_PHRASES) {
     if (cut(re, () => (out.reason = reason))) break;
   }

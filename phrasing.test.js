@@ -360,3 +360,15 @@ test("a merchant located in, not active for N days, a payee added in a window", 
   assert.deepEqual(h("the customer has not been active for at least 180 days"), { fact: "event.customer.last_active_days", op: "gte", value: 180 });
   assert.deepEqual(h("the beneficiary was added in the last 10 minutes"), { fact: "counterparty.mins_since_beneficiary_add", op: "lte", value: 10 });
 });
+
+test("other ways to say stop, go on, freeze and not freeze", () => {
+  const out = (t) => { const r = compileRule({ id: "r", text: t }); return [r.when, r.then.freeze, r.stop]; };
+  const base = "Decline it as an account takeover when the payee is new";
+  assert.deepEqual(out(`${base}, and stop checking further rules.`), [NEW, false, true]);
+  assert.deepEqual(out(`${base}, and skip the remaining rules.`), [NEW, false, true]);
+  assert.deepEqual(out(`${base}; no further rules should be checked.`), [NEW, false, true]);
+  assert.deepEqual(out(`${base}, and move on to the next rule.`), [NEW, false, false]);
+  assert.deepEqual(out(`${base}, freezing the account, and don't check any further rules.`), [NEW, true, true]);
+  assert.deepEqual(out(`${base}, but do not freeze the account, and don't check any further rules.`), [NEW, false, true]);
+  assert.deepEqual(out(`${base}. Freeze the account. Don't check any further rules.`), [NEW, true, true]);
+});
