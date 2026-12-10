@@ -4,7 +4,7 @@
 
 # RUET Mission 01 API
 
-[![Live API](https://img.shields.io/badge/Live_API-2563EB?style=for-the-badge&logo=render&logoColor=white)](https://ruet-mission-01-api.onrender.com/health)
+[![Live API](https://img.shields.io/badge/Live_API-2563EB?style=for-the-badge&logo=render&logoColor=white)](https://crack-ruet-mission-01-api.onrender.com/health)
 [![Repository](https://img.shields.io/badge/Repository-0F172A?style=for-the-badge&logo=github&logoColor=white)](https://github.com/SamaunRezvi/crack-ruet-mission-01-api)
 [![Overview](https://img.shields.io/badge/Overview-1E3A8A?style=for-the-badge)](#overview)
 [![API Reference](https://img.shields.io/badge/API_Reference-1E3A8A?style=for-the-badge)](#api-reference)
@@ -24,7 +24,7 @@ Every event of a simulated banking night passes through `POST /decide`. The serv
 
 | | |
 |---|---|
-| Live API | https://ruet-mission-01-api.onrender.com |
+| Live API | https://crack-ruet-mission-01-api.onrender.com |
 | Health check | `GET /health` returns HTTP 200 |
 | Decisions | `POST /decide` |
 | Repository | https://github.com/SamaunRezvi/crack-ruet-mission-01-api |
@@ -135,6 +135,6 @@ Claude Code - Employed for implementation support, automated testing and code re
 
 Spec driven backend, tested and deployed in one evening
 
-[Open the live API](https://ruet-mission-01-api.onrender.com/health) | [Back to top](#ruet-mission-01-api)
+[Open the live API](https://crack-ruet-mission-01-api.onrender.com/health) | [Back to top](#ruet-mission-01-api)
 
 </div>
