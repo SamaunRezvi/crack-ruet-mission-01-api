@@ -292,7 +292,7 @@ add((env) => {
 // event fields
 const FIELD_RULES = [
   [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b|\b(?:usually|normally|typically) (?:sends?|spends?|pays?) out\b.*\b(?:a|per|each) month\b/, "event.customer.avg_monthly_out", "num"],
-  [/\bamount\b|\bworth\b|\bsum of money\b|\b(?:money|sum|cash) (?:being |that is |that was )?(?:sent|moved|paid|taken out|transferred|cashed out|spent)\b|\bsum being moved\b/, "event.amount", "num"],
+  [/^(?:this one|this (?:payment|transfer|cash-out|transaction|event)|it) (?:is|was)(?: taka)?$|\bamount\b|\bworth\b|\bsum of money\b|\b(?:money|sum|cash) (?:being |that is |that was )?(?:sent|moved|paid|taken out|transferred|cashed out|spent)\b|\bsum being moved\b/, "event.amount", "num"],
   [/\bsegment\b|\b(?:student|salaried|business|elderly|expat family|general) (?:customer|customers|account|accounts|segment)\b/, "event.customer.segment", "enum:segment"],
   [/\bage band\b|\baged?\b/, "event.customer.age_band", "enum:age"],
   [/\b(?:been|banked) with the bank for\b|\bcustomer of the bank for\b|\baccount (?:is|was)? ?\d+ days old\b|\baccount age\b|\bdays since the (?:customer's )?account was opened\b|\baccount was opened\b|\baccount has existed\b/, "event.customer.account_age_days", "num"],

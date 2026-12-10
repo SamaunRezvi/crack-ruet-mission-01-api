@@ -232,3 +232,10 @@ test("the four kinds of outgoing payment said in any shape", () => {
     assert.deepEqual(whenOf(`Hold it as mule activity when the number of ${k} from the same account in the 20 minutes before this one is at least 2, and keep checking the rest.`), { fact: "f.out_count_20m", op: "gte", value: 2 }, k);
   }
 });
+
+test("a leading kind of event limits the rule to it", () => {
+  assert.deepEqual(whenOf("For card payments: if the amount is more than 5000 Taka, decline it as card testing. Don't check any further rules."), { all: [{ fact: "event.type", op: "eq", value: "CARD_TXN" }, { fact: "event.amount", op: "gt", value: 5000 }] });
+  assert.deepEqual(whenOf("For MFS cash-outs only, when the amount is more than 5000 Taka, hold it as mule activity and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "MFS_CASHOUT" }, { fact: "event.amount", op: "gt", value: 5000 }] });
+  assert.deepEqual(whenOf("Hold it as mule activity when this one is more than 5000 Taka, and keep checking the rest."), { fact: "event.amount", op: "gt", value: 5000 });
+  assert.deepEqual(whenOf("Hold it as a dormant reactivation when the customer now sends a transfer of at least 20000 Taka, and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gte", value: 20000 }] });
+});

@@ -170,8 +170,17 @@ function splitRule(text) {
 
 const LEAD_RE = /^(?:(?:this|the rule|this rule|it) (?:applies|fires|matches|kicks in|is for the case) (?:when|if|whenever|where)|this is (?:for )?when|if|when|whenever|where|once|in case|provided that|so long as|as long as|for any event where|every time|in the case where|for events where|for any|for every)\b[\s,]*/i;
 
+// "For card payments: ..." limits the rule to that kind of event.
+const KIND_SCOPE_RE =
+  /^(?:for|on|with|in|among) (?:an? |the |any |every |all )?((?:MFS )?cash-?outs?|transfers?|card payments?|bill payments?)(?: only)?\s*[:,]\s*(?:(?:and )?(?:only )?(?:if|when|whenever|where)\b\s*)?/i;
+
 function tidyCondition(s) {
   let t = s.replace(/\s+/g, " ").trim();
+  const scope = KIND_SCOPE_RE.exec(t);
+  if (scope) {
+    const kind = scope[1].replace(/s$/i, "").replace(/^cash-?out$/i, "MFS cash-out");
+    t = `it's a ${kind} , and ${t.slice(scope[0].length)}`;
+  }
   // "look for a transfer to a new payee where the amount is ..." is two clauses
   const look = /^(?:look|watch|check|keep an eye) (?:out )?for (.*?) (?:where|whose|in which|on which) (.*)$/i.exec(t);
   if (look) t = `${look[1]} , and ${look[2]}`;
@@ -509,7 +518,7 @@ function splitJoined(rawText, ctx) {
 
 function parseAtom(rawText, ctx) {
   // "it's a transfer of more than 30000 Taka" is the kind and the amount
-  const sized = /^(?:it is|it's|this is|it was|the event is) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth) (.+)$/i.exec(rawText.trim());
+  const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth) (.+)$/i.exec(rawText.trim());
   if (sized && /\d/.test(sized[2])) {
     return { all: [parseAtom(`it's ${sized[1]}`, ctx), parseAtom(`the amount is ${sized[2]}`, ctx)] };
   }
