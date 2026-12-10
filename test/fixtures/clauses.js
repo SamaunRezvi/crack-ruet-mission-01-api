@@ -121,6 +121,12 @@ const CASES = [
   ["the merchant's category is none of these: \"GROCERY\"","event.merchant.category","not_in",["GROCERY"]],
   ["the merchant's country is one of these: \"BD\"","event.merchant.country","in",["BD"]],
   ["the event's place is missing or null","event.geo","is_missing",null],
+  ["the customer's age band is not 60+", "event.customer.age_band", "neq", "60+"],
+  ["the customer is not aged 60 or more", "event.customer.age_band", "neq", "60+"],
+  ["the payee isn't a new one", "counterparty.is_new", "eq", false],
+  ["the card was not used at a point of sale", "event.entry_mode", "neq", "POS"],
+  ["the payee is not a confirmed fraudster", "counterparty.confirmed_fraud", "eq", false],
+  ["it's not a card payment", "event.type", "neq", "CARD_TXN"],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],

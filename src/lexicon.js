@@ -193,7 +193,7 @@ add((env) => {
     /(18-25|26-35|36-45|46-59|60\+|60 or_more|60 or older)(?: years)?(?: old)? (?:age band|age group|band)/.exec(env.full);
   if (!m) return null;
   const band = m[1].startsWith("60") ? "60+" : m[1];
-  return leaf("event.customer.age_band", NEG.test(env.subject) ? "neq" : "eq", band);
+  return leaf("event.customer.age_band", NEG.test(env.subject) || env.op === "neq" ? "neq" : "eq", band);
 });
 add((env) => {
   if (typeof env.value === "string" || Array.isArray(env.value)) return null;
@@ -232,7 +232,7 @@ add((env) => {
   const s = env.subject;
   const featureish = /\b(?:number of|how many|total|largest|different|distinct|minutes? since|sum of|count|biggest|highest)\b/.test(s);
   if (!featureish && /\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s)) {
-    const notNew = /\bnot new\b|\bnot a new\b|\bisn't new\b/.test(s);
+    const notNew = /\bnot new\b|\bnot a new\b|\bisn't new\b|\bisn't a new\b|\bno longer new\b/.test(s);
     const never = !notNew && /\bnever\b|\bnew payee\b|\bis new\b|\bis a new\b|\bfirst[- ]time\b|\b(?:has|have) not (?:paid|sent)\b|\bhaven't\b|\bhasn't\b/.test(s);
     const already = notNew || /\b(?:has|have|had) (?:already )?(?:paid|sent)\b|\balready (?:paid|sent)\b|\bknown payee\b|\bexisting payee\b|\bpaid before\b/.test(s);
     if (never || already) return boolLeaf("counterparty.is_new", env, never);

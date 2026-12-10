@@ -443,7 +443,7 @@ function stripWindow(s) {
   return { text: s.slice(0, m.index) + " " + s.slice(m.index + m[0].length), window: Number(m[1]) };
 }
 
-const VAL = String.raw`(?:the (?:number|string) )?(-?\d+|Q\d+Q|true|false|null)(?![\w-])`;
+const VAL = String.raw`(?:the (?:number|string) )?(-?\d+|Q\d+Q|true|false|null)(?![\w+-])`;
 const NUM = String.raw`(-?\d+)`;
 const UNIT = String.raw`(?:\s+(?:taka|minutes?|days?|times?|hours?|percent|%))?(?:\s+old)?`;
 const COMPARATORS = [
