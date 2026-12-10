@@ -253,3 +253,9 @@ test("a restatement after meaning replaces the vaguer words before it", () => {
 test("so long as after a clause keeps that clause", () => {
   assert.deepEqual(whenOf("Hold it as mule activity when the rail is RTGS, so long as the payee is new, and keep checking the rest."), { all: [RTGS, NEW] });
 });
+
+test("or after and and before only compare when a number comes first", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when the rail is RTGS and before that the payee is new, and keep checking the rest."), { all: [RTGS, NEW] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the hour is 22 or later, and keep checking the rest."), { fact: "txn.hour", op: "gte", value: 22 });
+  assert.deepEqual(whenOf("Hold it as mule activity when the amount is 500 Taka or under, and keep checking the rest."), { fact: "event.amount", op: "lte", value: 500 });
+});

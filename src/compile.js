@@ -252,9 +252,9 @@ function protect(s) {
     .replace(/\bor less\b(?! than)/gi, "OR_LESS")
     .replace(/\bor higher\b/gi, "OR_MORE")
     .replace(/\bor lower\b/gi, "OR_LESS")
-    .replace(/\b(?:or|and) (?:above|over|greater|later|after)\b/gi, "OR_MORE")
-    .replace(/\b(?:or|and) (?:earlier|before)\b(?! this)/gi, "OR_LESS")
-    .replace(/\b(?:or|and) (?:below|under|fewer)\b/gi, "OR_LESS")
+    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:above|over|greater|later|after)\b/gi, "$1 OR_MORE")
+    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:earlier|before)\b(?! this)/gi, "$1 OR_LESS")
+    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:below|under|fewer)\b/gi, "$1 OR_LESS")
     .replace(/\bbetween (-?\d+)(?: Taka| minutes?| days?| hours?)? and (-?\d+)\b/gi, "BETWEEN_$1_$2")
     .replace(/\bmissing or null\b/gi, "MISSINGNULL");
 }
