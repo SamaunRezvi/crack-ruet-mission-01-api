@@ -305,3 +305,12 @@ test("a kind with its size said without a lead, after a verb, or with other word
   // a text field is never ordered against a number
   assert.ok(h("there was a card payment of 100 Taka or less before this one").fact.startsWith("unknown."));
 });
+
+test("a sentence that only names the kind limits the whole rule", () => {
+  const TR = { fact: "event.type", op: "eq", value: "TRANSFER" };
+  const AMT = { fact: "event.amount", op: "gt", value: 5000 };
+  assert.deepEqual(whenOf("Look at transfers only. Hold it as mule activity when the amount is more than 5000 Taka, and keep checking the rest."), { all: [AMT, TR] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the amount is more than 5000 Taka, and keep checking the rest. This applies to transfers only."), { all: [AMT, TR] });
+  assert.deepEqual(whenOf("This rule is only about cash-outs. Hold it as mule activity when the amount is more than 5000 Taka, and keep checking the rest."), { all: [AMT, { fact: "event.type", op: "eq", value: "MFS_CASHOUT" }] });
+  assert.deepEqual(whenOf("Look at transfers only. Any one of these is enough. The amount is more than 5000 Taka. The payee is new. Hold it as mule activity and keep checking the rest."), { all: [TR, { any: [AMT, NEW] }] });
+});

@@ -200,7 +200,7 @@ const LEAD_RE = /^(?:(?:this|the rule|this rule|it) (?:applies|fires|matches|kic
 
 // "For card payments: ..." limits the rule to that kind of event.
 const KIND_SCOPE_RE =
-  /^(?:for|on|with|in|among) (?:an? |the |any |every |all )?((?:MFS )?cash-?outs?|transfers?|card payments?|bill payments?)(?: only)?\s*[:,]\s*(?:(?:and )?(?:only )?(?:if|when|whenever|where)\b\s*)?/i;
+  /^(?:only )?(?:for|on|with|in|among) (?:an? |the |any |every |all )?((?:MFS )?cash-?outs?|transfers?|card payments?|bill payments?)(?: only)?\s*[:,]\s*(?:(?:and )?(?:only )?(?:if|when|whenever|where)\b\s*)?/i;
 
 function tidyCondition(s) {
   let t = s.replace(/\s+/g, " ").trim();
@@ -688,12 +688,16 @@ const ALL_SENTENCE =
   /^(?:(?:all|both|each|every one) of (?:these|them|the following)(?: things| conditions)?|(?:two|three|four|five|\d+|all|both) (?:things|conditions)|the following)(?: (?:must|need to|have to|should))?(?: all| both)? (?:be true|is true|hold|apply|be met|is met|come together|are true|are met|hold true|all hold|are all true)$/i;
 const ANY_SENTENCE =
   /^(?:any one|at least one|one or more|any) of (?:these|them|the following)(?: things| conditions)?(?: is enough| will do| is true| holds| (?:must|needs to|has to|should) (?:be true|hold))$/i;
+// A sentence that only names the kind of event ("This rule is only about cash-outs.")
+const SCOPE_SENTENCE =
+  /^(?:(?:this rule|the rule|it|this) (?:only )?(?:applies|is|counts) (?:only )?(?:to|about|for) |(?:look|looking) (?:only )?at |consider |check |only (?:for|on) |for )?(?:an? |the |any |all )?((?:MFS )?cash-?outs?|transfers?|card payments?|bill payments?)(?: only)?$/i;
 const ORDINAL_LEAD = /^(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|fourth|fifth|also|finally|next|plus|in addition|additionally|moreover|on top of that|besides that)\b,?\s*/i;
 
 // Each sentence of the condition is its own part; sentences add up unless a
 // sentence like "Any one of these is enough." says otherwise.
 function conditionOf(parts, ctx) {
   const nodes = [];
+  const scopes = [];
   let kind = "all";
   for (const raw of parts) {
     let t = tidyCondition(raw);
@@ -704,12 +708,20 @@ function conditionOf(parts, ctx) {
     }
     if (!t) continue;
     if (ALL_SENTENCE.test(t)) continue;
+    const scope = SCOPE_SENTENCE.exec(t);
+    if (scope) {
+      scopes.push(parseAtom(`it's a ${scope[1].replace(/s$/i, "")}`, ctx));
+      continue;
+    }
     if (ANY_SENTENCE.test(t)) {
       kind = "any";
       continue;
     }
     nodes.push(parseExpr(protect(t), ctx));
   }
+  // the kind named on its own limits the whole rule, even an any-group
+  if (scopes.length && kind === "any" && nodes.length > 1) return { all: [...scopes, { any: nodes }] };
+  if (scopes.length) nodes.push(...scopes);
   if (nodes.length === 0) return { all: [] };
   if (nodes.length === 1) return nodes[0];
   return kind === "any" ? { any: nodes } : { all: nodes };
