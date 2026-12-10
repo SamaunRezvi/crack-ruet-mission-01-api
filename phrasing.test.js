@@ -85,6 +85,8 @@ const CASES = [
   ["the amount is at least twice the monthly average", "txn.amount_pct_of_monthly_avg", "gte", 200],
   ["the payee was added less than 10 minutes ago", "counterparty.mins_since_beneficiary_add", "lt", 10],
   ["the recipient was added 30 minutes ago or less", "counterparty.mins_since_beneficiary_add", "lte", 30],
+  ["the time of day is 22 or later", "txn.hour", "gte", 22],
+  ["the hour is 5 or earlier", "txn.hour", "lte", 5],
 ];
 
 for (const [clause, fact, op, value] of CASES) {
@@ -108,4 +110,11 @@ test("reads a reason code said directly", () => {
   const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Decline it with reason CARD_TESTING when the amount is more than 5, and keep checking the rest." });
   assert.equal(rule.then.reason, "CARD_TESTING");
   assert.deepEqual(rule.when, { fact: "event.amount", op: "gt", value: 5 });
+});
+
+test("reads two comparisons on one subject", () => {
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as card testing when the transaction hour is at least 1 and at most 4, and keep checking the rest." });
+  assert.deepEqual(rule.when, { all: [{ fact: "txn.hour", op: "gte", value: 1 }, { fact: "txn.hour", op: "lte", value: 4 }] });
+  const either = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as card testing when the amount is less than 10 or more than 90000, and keep checking the rest." });
+  assert.deepEqual(either.when, { any: [{ fact: "event.amount", op: "lt", value: 10 }, { fact: "event.amount", op: "gt", value: 90000 }] });
 });

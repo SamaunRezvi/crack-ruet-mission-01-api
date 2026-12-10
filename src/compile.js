@@ -173,11 +173,12 @@ function listHeader(s) {
 
 function protect(s) {
   return s
-    .replace(/\bor more\b/gi, "OR_MORE")
-    .replace(/\bor less\b/gi, "OR_LESS")
+    .replace(/\bor more\b(?! than)/gi, "OR_MORE")
+    .replace(/\bor less\b(?! than)/gi, "OR_LESS")
     .replace(/\bor higher\b/gi, "OR_MORE")
     .replace(/\bor lower\b/gi, "OR_LESS")
-    .replace(/\b(?:or|and) (?:above|over|greater)\b/gi, "OR_MORE")
+    .replace(/\b(?:or|and) (?:above|over|greater|later|after)\b/gi, "OR_MORE")
+    .replace(/\b(?:or|and) (?:earlier|before)\b(?! this)/gi, "OR_LESS")
     .replace(/\b(?:or|and) (?:below|under|fewer)\b/gi, "OR_LESS")
     .replace(/\bbetween (-?\d+)(?: Taka| minutes?| days?| hours?)? and (-?\d+)\b/gi, "BETWEEN_$1_$2")
     .replace(/\bmissing or null\b/gi, "MISSINGNULL");
@@ -233,7 +234,9 @@ function splitTop(s) {
   const mj = [];
   items.forEach((text, i) => {
     if (mi.length && CONTINUATION.test(text)) {
-      mi[mi.length - 1] += ` ${text}`;
+      // The join is kept so "at least 1 and at most 4" can still be two clauses.
+      const j = mj[mj.length - 1];
+      mi[mi.length - 1] += ` JOIN_${j === "or" ? "or" : "and"} ${text}`;
       mj[mj.length - 1] = joiners[i];
     } else {
       mi.push(text);
@@ -285,7 +288,7 @@ function parseExpr(s, ctx) {
     const nodes = items.map((p) => parseExpr(p, ctx));
     return usesOr ? { any: nodes } : { all: nodes };
   }
-  return parseAtom(s, ctx);
+  return parseAtom(items[0] || s, ctx);
 }
 
 // "not" covers one unit: a group or a single clause.
@@ -386,7 +389,34 @@ const TIMES_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eigh
 const TIMES_RE =
   /\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten) times|(twice|double|triple|thrice))(?: the| their| his| her| its| this)?(?: customer's| account's)?(?: usual| normal)? (?:monthly average|average monthly)(?: outgoing| spend(?:ing)?| out)?\b/i;
 
+// A fragment merged onto the clause before it is a second comparison on the
+// same subject when both sides compare something.
+function splitJoined(rawText, ctx) {
+  const pieces = protect(rawText).split(/\s*\bJOIN_(and|or)\b\s*/);
+  if (pieces.length === 1) return null;
+  const compares = (t) => findComparison(stripWindow(markFilters(t)).text, ctx) !== null;
+  const groups = [pieces[0]];
+  const joins = [];
+  for (let i = 1; i < pieces.length; i += 2) {
+    const last = groups[groups.length - 1];
+    const next = pieces[i + 1];
+    if (compares(last) && compares(next)) {
+      const cmp = findComparison(markFilters(last), ctx);
+      groups.push(`${cmp.subject} ${next}`);
+      joins.push(pieces[i]);
+    } else {
+      groups[groups.length - 1] = `${last} ${next}`;
+    }
+  }
+  if (groups.length === 1) return { text: groups[0] };
+  const nodes = groups.map((g) => parseAtom(g, ctx));
+  return { node: joins.includes("or") && !joins.includes("and") ? { any: nodes } : { all: nodes } };
+}
+
 function parseAtom(rawText, ctx) {
+  const joined = splitJoined(rawText, ctx);
+  if (joined && joined.node) return joined.node;
+  if (joined) rawText = joined.text;
   let text = markFilters(protect(rawText).replace(/\s+/g, " ").trim());
 
   // "between 0 and 5" includes both ends
