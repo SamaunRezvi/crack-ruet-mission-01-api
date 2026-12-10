@@ -124,3 +124,10 @@ test("outcome said first, last, or in its own sentence", () => {
     assert.equal(r.stop, stop, text);
   }
 });
+
+test("a very deep text compiles quickly and reads a missing fact", () => {
+  const started = Date.now();
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when " + "both either ".repeat(2000) + "the rail is RTGS, and keep checking the rest." });
+  assert.ok(Date.now() - started < 500);
+  assert.ok(JSON.stringify(rule.when).includes("unknown.too_deep"));
+});

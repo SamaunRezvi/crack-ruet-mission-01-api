@@ -289,7 +289,21 @@ function splitBeforeGroup(s) {
   return { left, joiner: m && m[2] && m[2].toLowerCase() === "or" ? "or" : "and", group: s.slice(k) };
 }
 
+// Graded rules nest at most 5 levels; a deeper text reads a missing fact
+// instead of costing a hostile request seconds of CPU.
+const MAX_DEPTH = 24;
+
 function parseExpr(s, ctx) {
+  ctx.depth = (ctx.depth || 0) + 1;
+  try {
+    if (ctx.depth > MAX_DEPTH) return { fact: "unknown.too_deep", op: "eq", value: null };
+    return parseGroup(s, ctx);
+  } finally {
+    ctx.depth -= 1;
+  }
+}
+
+function parseGroup(s, ctx) {
   s = s.replace(/^[\s,.;:]+|[\s,.;:]+$/g, "");
   if (!s) return { all: [] };
 
