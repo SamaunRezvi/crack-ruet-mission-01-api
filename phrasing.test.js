@@ -211,3 +211,8 @@ test("words around the outcome never become clauses", () => {
     assert.deepEqual([r.then.decision, r.then.freeze, r.stop], [decision, freeze, stop], text);
   }
 });
+
+test("a lead word in the middle of a sentence keeps the negation after it", () => {
+  assert.deepEqual(whenOf("If the rail is RTGS, decline it as mule activity, provided it is not the case that the amount is less than 100, and keep checking the rest."), { all: [RTGS, { not: SMALL }] });
+  assert.deepEqual(whenOf("Decline it as mule activity when the rail is RTGS, but only if it is not the case that the payee is new. Keep checking the rest."), { all: [RTGS, { not: NEW }] });
+});

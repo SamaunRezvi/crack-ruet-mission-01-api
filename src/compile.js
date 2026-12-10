@@ -391,8 +391,12 @@ function parseExpr(s, ctx) {
 const FILLER_FRAGMENT =
   /^(?:(?:also|too|then|but|first|after that|after this(?: one| rule)?|as well|of the rules|finally|now|so|and|or|please|in that case|in this case|if so|once that matches|when that happens|in which case|that is)\s*)+$/i;
 
+// Words that only introduce a clause in the middle of a sentence ("provided that").
+const MID_LEAD =
+  /^(?:(?:but |and |or )?(?:only )?(?:if|when|whenever|where|provided(?: that)?|as long as|so long as|assuming(?: that)?|in case|given that|on condition that)\b[\s,]*)+/i;
+
 function parseGroup(s, ctx) {
-  s = s.replace(/^[\s,.;:]+|[\s,.;:]+$/g, "");
+  s = s.replace(/^[\s,.;:]+|[\s,.;:]+$/g, "").replace(MID_LEAD, "");
   if (!s) return { all: [] };
 
   const not = NOT_RE.exec(s);
