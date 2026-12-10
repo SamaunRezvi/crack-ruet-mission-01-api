@@ -103,3 +103,24 @@ test("outcome words and stop", () => {
   assert.deepEqual(h.then, { decision: "HOLD", reason: "SOCIAL_ENGINEERING_SCAM", freeze: false });
   assert.equal(h.stop, false);
 });
+
+test("outcome said first, last, or in its own sentence", () => {
+  const A = { fact: "event.amount", op: "gte", value: 5000 };
+  const B = { fact: "counterparty.is_new", op: "eq", value: true };
+  const cases = [
+    ["If the amount is 5000 Taka or more, decline it as an account takeover and freeze the account. Don't check any further rules.", A, "DECLINE", "ACCOUNT_TAKEOVER", true, true],
+    ["Decline it as an account takeover, freeze the account and don't check any further rules whenever the amount is 5000 Taka or more.", A, "DECLINE", "ACCOUNT_TAKEOVER", true, true],
+    ["When the amount is 5000 Taka or more: decline it as an account takeover, and freeze the account; don't check any further rules.", A, "DECLINE", "ACCOUNT_TAKEOVER", true, true],
+    ["The amount is 5000 Taka or more. In that case, hold it for the analysts as mule activity and keep checking the rest.", A, "HOLD", "MULE_ACTIVITY", false, false],
+    ["Look for a transfer to a payee this customer has never paid before where the amount is at least 5000 Taka. When you find one, hold it for the analysts as a social engineering scam, and keep checking the rest.", { all: [B, A] }, "HOLD", "SOCIAL_ENGINEERING_SCAM", false, false],
+    ["For any payment where the amount is 5000 Taka or more, decline it as card testing, and don't check any further rules.", A, "DECLINE", "CARD_TESTING", false, true],
+    ["Hold it as a dormant reactivation when all of an empty list of conditions are met, which is always true, and keep checking the rest.", { all: [] }, "HOLD", "DORMANT_REACTIVATION", false, false],
+    ["Decline it as mule activity when the amount is one of an empty list of values, which is never true, and keep checking the rest.", { fact: "event.amount", op: "in", value: [] }, "DECLINE", "MULE_ACTIVITY", false, false],
+  ];
+  for (const [text, when, decision, reason, freeze, stop] of cases) {
+    const r = compileRule({ id: "R", priority: 1, enabled: true, text });
+    assert.deepEqual(r.when, when, text);
+    assert.deepEqual(r.then, { decision, reason, freeze }, text);
+    assert.equal(r.stop, stop, text);
+  }
+});
