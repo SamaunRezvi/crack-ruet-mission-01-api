@@ -181,6 +181,11 @@ function featureLeaf(env) {
   // inclusive features exist only as a named pair, prefer the exact flag
   const exact = pool.filter(([, spec]) => !!spec.include === f.inc);
   const pick = exact.length ? exact[0] : pool[0];
+  if (!env.op && f.kind === "count") {
+    // "made an outgoing payment in the 10 minutes before" has no number: at least 1, or 0 when denied
+    if (/\b(?:no|not|never|none|without)\b/.test(s)) return leaf("f." + pick[0], "eq", 0);
+    if (/\b(?:an?|any|some|one)\b/.test(s)) return leaf("f." + pick[0], "gte", 1);
+  }
   return withCompare("f." + pick[0], env);
 }
 

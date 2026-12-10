@@ -160,6 +160,8 @@ const CASES = [
   ["the money this account sent out through outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this one, including this one, is more than 60000 Taka", "f.out_sum_30m_inc", "gt", 60000],
   ["the account sent more than 50000 Taka in total through outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this one", "f.out_sum_30m", "gt", 50000],
   ["outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one add up to 80000 Taka or more", "f.out_sum_60m", "gte", 80000],
+  ["the account already made an outgoing payment (a transfer, MFS cash-out, card payment or bill payment) in the 10 minutes before this one", "f.out_count_10m", "gte", 1],
+  ["the customer had no failed logins in the 45 minutes before this one", "f.failed_logins_45m", "eq", 0],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],
