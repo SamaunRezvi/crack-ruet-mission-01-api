@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { compileRule } = require("./src/compile");
+const { compileRule, compileRuleset } = require("./src/compile");
 
 const TAIL = ", decline it as an account takeover, and keep checking the rest.";
 
@@ -137,4 +137,19 @@ test("a rule text far longer than anything said compiles at once and never match
   const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when " + "the amount is at least 1, and at most 2 ".repeat(5000) + ", and keep checking the rest." });
   assert.ok(Date.now() - started < 100);
   assert.deepEqual(rule.when, { fact: "unknown.text_too_long", op: "eq", value: null });
+});
+
+test("rules with the same priority are ordered by id code point", () => {
+  const text = "Hold it with no fraud reason when the payee is new, and keep checking the rest.";
+  const rs = compileRuleset({
+    version: "v",
+    default: { decision: "APPROVE", reason: "NONE" },
+    rules: [
+      { id: "\u{1F600}", priority: 1, enabled: true, text },
+      { id: "～", priority: 1, enabled: true, text },
+      { id: "B", priority: 1, enabled: true, text },
+      { id: "A", priority: 1, enabled: true, text },
+    ],
+  });
+  assert.deepEqual(rs.rules.map((r) => r.id), ["A", "B", "～", "\u{1F600}"]);
 });

@@ -971,6 +971,17 @@ function isKnownFact(key) {
   return key.startsWith("f.") && Object.hasOwn(SPECS, key.slice(2));
 }
 
+// Ids tie-break by Unicode code point, not by UTF-16 unit (they differ for characters above U+FFFF).
+function byCodePoint(a, b) {
+  const x = Array.from(String(a));
+  const y = Array.from(String(b));
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const d = x[i].codePointAt(0) - y[i].codePointAt(0);
+    if (d !== 0) return d;
+  }
+  return x.length - y.length;
+}
+
 function compileRuleset(ruleset) {
   const rules = [];
   const keys = new Set();
@@ -992,7 +1003,7 @@ function compileRuleset(ruleset) {
     rules.push(compiled);
     collectFacts(compiled.when, keys);
   }
-  rules.sort((a, b) => a.priority - b.priority || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  rules.sort((a, b) => a.priority - b.priority || byCodePoint(a.id, b.id));
   return {
     version: ruleset.version,
     default: ruleset.default,
