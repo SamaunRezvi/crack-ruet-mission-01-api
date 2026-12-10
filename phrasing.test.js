@@ -149,3 +149,31 @@ test("every published enum value with is and is not, quoted or plain", () => {
     }
   }
 });
+
+test("every comparison word on every kind of numeric subject", () => {
+  const subjects = [
+    ["the amount", "event.amount"],
+    ["the account balance", "account.balance"],
+    ["the hour a clock in Dhaka showed", "txn.hour"],
+    ["the amount as a percent of the customer's monthly average", "txn.amount_pct_of_monthly_avg"],
+    ["the number of days since the customer first paid this payee", "counterparty.first_seen_days"],
+    ["the minutes since the customer last added this payee as a beneficiary", "counterparty.mins_since_beneficiary_add"],
+    ["the number of failed logins by this customer in the 60 minutes before this one", "f.failed_logins_60m"],
+    ["the number of minutes since the customer's latest SIM swap", "f.mins_since_sim_swap"],
+    ["the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 15 minutes before this one", "f.out_sum_15m"],
+    ["the largest earlier transfer from this account in the 60 minutes before this one", "f.tr_max_60m"],
+    ["the days since the customer's account was opened", "event.customer.account_age_days"],
+    ["the customer's average monthly outgoing amount", "event.customer.avg_monthly_out"],
+  ];
+  const forms = [
+    ["is 7 or more", "gte", 7], ["is at least 7", "gte", 7], ["is 7 or less", "lte", 7], ["is no more than 7", "lte", 7],
+    ["is more than 7", "gt", 7], ["is less than 7", "lt", 7], ["is 7", "eq", 7], ["equals 7", "eq", 7],
+    ["is not equal to 7", "neq", 7], ["is something other than 7", "neq", 7], ["is 7 Taka or more", "gte", 7],
+    ["is less than 7 minutes", "lt", 7], ["is -7 or less", "lte", -7],
+  ];
+  for (const [subject, fact] of subjects) {
+    for (const [words, op, value] of forms) {
+      assert.deepEqual(whenOf(`Hold it as mule activity when ${subject} ${words}, and keep checking the rest.`), { fact, op, value }, `${subject} ${words}`);
+    }
+  }
+});
