@@ -544,3 +544,11 @@ test("more ways to say a new or known payee, and counterparty for payee", () => 
   assert.deepEqual(h('the counterparty\'s bank is "City Bank"'), { fact: "event.counterparty.bank", op: "eq", value: "City Bank" });
   assert.deepEqual(h("the memo is unknown"), { fact: "event.memo", op: "is_missing", value: null });
 });
+
+test("3x, half of, and what the customer usually sends in a month", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const PCT = (op, value) => ({ fact: "txn.amount_pct_of_monthly_avg", op, value });
+  assert.deepEqual(h("the amount is over 3x the customer's monthly average"), PCT("gt", 300));
+  assert.deepEqual(h("the amount is more than half of the monthly average"), PCT("gt", 50));
+  assert.deepEqual(h("the amount is at least 150 percent of what the customer usually sends in a month"), PCT("gte", 150));
+});

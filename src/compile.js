@@ -203,6 +203,10 @@ function prepare(raw) {
   s = s.replace(/\b(\d+(?:\.\d+)?) (?:Taka|Tk\.?|BDT) (?:Taka|Tk\.?|BDT)\b/gi, "$1 Taka");
   // A person's age of 60 or over is the 60+ band
   s = s.replace(/\b((?:customer|person|account holder|user)(?:'s age)? (?:is|are)|they are|he is|she is) (?:aged )?(?:(?:over|above|older than) (?:59|60)|(?:60) (?:years? )?(?:old )?(?:or (?:older|over|above|more))|at least 60(?: years)?(?: old)?)\b/gi, "$1 aged 60 or older");
+  // "3x the monthly average", "half of the monthly average", "what the customer usually sends in a month"
+  s = s.replace(/\b(\d+)x\b/gi, "$1 times");
+  s = s.replace(/\bwhat (?:the customer|they|he|she) (?:usually|normally|typically) (?:sends?|spends?|pays?|moves?)(?: out)? (?:in|per|each|every) (?:a )?month\b/gi, "the monthly average");
+  s = s.replace(/\b(half|a quarter|one quarter|a third|one third) of (?=the (?:customer's |their )?(?:usual |normal |typical )?(?:average monthly|monthly))/gi, (m, f) => (/half/i.test(f) ? "50" : /quarter/i.test(f) ? "25" : "33") + " percent of ");
   // Weeks, months and years of a day count are days; a window of days is an age at most that
   s = s.replace(/(?:\b\d+|(?<=\b(?:than|least|most|for|within|in|over|under|about|nearly|just|past|last) )(?:an?|one)) (weeks?|months?|years?)\b/gi, (m, u, at, all) => {
     // an age in years stays years: "60 years or older", "aged 60 years"
