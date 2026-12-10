@@ -12,20 +12,21 @@
 
 ## Built in four hours. Checked against the spec.
 
-Backend API for the online preliminary round of the RUET Mission 01 competition.
+Night Watch, the real time fraud rule engine of Byte City Bank, built for the online preliminary round of RUET Mission 01.
 
-**EXACT SPEC CONTRACT** | **EDGE CASE HANDLING** | **FAST RESPONSES** | **AUTO DEPLOY ON PUSH**
+**SPOKEN RULES COMPILED** | **EXACT LEDGER** | **OUT OF ORDER SAFE** | **AUTO DEPLOY ON PUSH**
 
 </div>
 
 ## Overview
 
-The round gives every team an API specification at 6:00 PM. This service implements it, runs on a public HTTPS URL, and is graded by an automated suite of public and hidden test cases that check correctness, edge cases, error handling and response time.
+Every event of a simulated banking night passes through `POST /decide`. The service puts the events of each night back in order, keeps the balances, holds and freezes, turns the risk desk's spoken English rules into exact rules, and returns the one correct decision in the HTTP response. Nights are isolated from each other and several run at the same time.
 
 | | |
 |---|---|
 | Live API | https://ruet-mission-01-api.onrender.com |
 | Health check | `GET /health` returns HTTP 200 |
+| Decisions | `POST /decide` |
 | Repository | https://github.com/SamaunRezvi/crack-ruet-mission-01-api |
 | Hosting | Render, redeployed on every push to `main` |
 
@@ -35,24 +36,28 @@ The round gives every team an API specification at 6:00 PM. This service impleme
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Runtime | Node.js | HTTP server and routing |
-| Testing | `node:test` | Contract and edge case tests |
+| Runtime | Node.js, no dependencies | HTTP server, routing, per night state |
+| Rule compiler | Hand written parser | Spoken English rules to exact rules, no model or network call |
+| Engine | In memory ledger | Ordering, balances, holds, freezes, features |
+| Testing | `node:test` | Practice night replay, rule phrasing, HTTP behaviour |
 | Hosting | Render | Public HTTPS URL, deploy on push |
 | Monitoring | UptimeRobot | Five minute health pings |
 
 ## Key Features
 
-- Field names and status codes follow the specification exactly
-- Consistent JSON error body for every failure, including unknown routes
-- Input validation on every endpoint before any work is done
-- Automated tests run against the local server and the live URL
-- Every push to `main` goes live in about thirty seconds
+- Rule texts are compiled in process, so a rule update costs microseconds and the answer is repeatable
+- 49 history features and 8 built-in facts, all computed from the night so far
+- Events are processed strictly in seq order, a missing event is given up after the night's gap timeout
+- A duplicate delivery gets exactly the first response, a changed payload gets 409
+- Exact ledger: balances, holds, hold capacity per Dhaka hour, freezes and analyst verdicts
+- Every documented error code, and an invalid event never takes its seq's turn
+- Automated tests replay the practice night and check bursts, ordering and validation
 
 ## Security
 
 - No runtime dependencies, so no third party package can introduce a vulnerability
 - Security headers on every response (`nosniff`, frame denial, a locked down CSP, HSTS, `no-store`)
-- Request bodies are read with a hard size cap, a content type check and strict JSON parsing, giving 413, 415 and 400 instead of crashes
+- Request bodies are read with a hard size cap and strict JSON parsing, giving 413 and the documented 400 errors instead of crashes
 - Header and request timeouts against slow-connection attacks
 - Unknown paths return 404 and wrong methods return 405 with an `Allow` header
 - Unexpected errors return a generic 500, stack traces and internals never reach the client
@@ -63,18 +68,19 @@ The round gives every team an API specification at 6:00 PM. This service impleme
 
 ```mermaid
 sequenceDiagram
-    participant Client
+    participant Grader
     participant API
-    participant Store
+    participant Night
 
-    Client->>API: HTTPS request with JSON body
-    API->>API: Validate fields, types and rules
+    Grader->>API: POST /decide with one event
+    API->>API: Validate envelope and fields
     alt invalid input
-        API-->>Client: 4xx with JSON error
+        API-->>Grader: 400 with error code
     else valid input
-        API->>Store: Read or write
-        Store-->>API: Result
-        API-->>Client: 2xx with JSON body
+        API->>Night: Queue by seq, give up lost slots
+        Night->>Night: Frozen, funds, rules, hold capacity, freeze
+        Night-->>API: Decision and new balance
+        API-->>Grader: 200 with decision, facts, explanation
     end
 ```
 
@@ -82,10 +88,21 @@ sequenceDiagram
 
 | Endpoint | Notes |
 |---|---|
-| `GET /` | Service name and status |
 | `GET /health` | Returns `{"status":"ok"}` with HTTP 200 |
+| `POST /decide` | Takes one event and returns one decision as JSON |
 
-The full endpoint list is added here once the problem statement is released.
+`POST /decide` answers `200` with `decision` (`APPROVE`, `HOLD`, `DECLINE` or `ACK`), `reason_codes`, `matched_rules` and `actions`. Money events add `balance_after` and `explanation`, and events that reached the rule engine add `facts`.
+
+| Status | Error | When |
+|---|---|---|
+| 400 | `MALFORMED_JSON` | The body is not a JSON object |
+| 400 | `MISSING_FIELD` | A required field is absent or null |
+| 400 | `INVALID_FIELD` | A field has the wrong type or an impossible value |
+| 400 | `UNKNOWN_TYPE` | The event type is not known |
+| 400 | `UNKNOWN_SESSION` | The session has no `SESSION_START` |
+| 400 | `UNKNOWN_ACCOUNT` | The account is not in the night's accounts |
+| 409 | `PAYLOAD_MISMATCH` | A seq arrives again with a different payload |
+| 409 | `STALE_SEQ` | The night already moved past that seq |
 
 ## Get Started Locally
 
