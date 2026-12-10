@@ -95,6 +95,9 @@ const CASES = [
   ["the device saw 2 or more earlier transfers or MFS cash-outs of at least 10000 Taka each in the 60 minutes before this one", "f.dev_big_60m", "gte", 2],
   ["the customer had 2 or more failed logins in the 15 minutes before this one", "unknown.feature", "gte", 2],
   ["this card was used for 3 or more earlier card payments in the 20 minutes before this one", "unknown.feature", "gte", 3],
+  ["the customer's segment is the number 1", "event.customer.segment", "eq", 1],
+  ["the amount is one of these: 100, the string \"100\"", "event.amount", "in", [100, "100"]],
+  ["the memo is one of these: \"rent\", null", "event.memo", "in", ["rent", null]],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],

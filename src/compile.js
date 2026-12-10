@@ -9,7 +9,7 @@ const NEVER = { fact: "unknown.never", op: "eq", value: 0 };
 
 // Published enum values may be said as plain words inside a list.
 const ENUM_WORDS = String.raw`(?:18-25|26-35|36-45|46-59|60\+|NPSB|BEFTN|RTGS|INTERNAL|ONLINE|POS|ELDERLY|STUDENT|SALARIED|BUSINESS|EXPAT_FAMILY|GENERAL|FRAUD|LEGIT)(?![\w+-])`;
-const ITEM = String.raw`(?:Q\d+Q|${ENUM_WORDS}|-?\d+(?![\w-])|true|false|null)`;
+const ITEM = String.raw`(?:${ENUM_WORDS}|(?:the (?:number|string|boolean)\s+)?(?:Q\d+Q|-?\d+(?![\w-])|true|false)|null)`;
 const SEP = String.raw`(?:\s*,\s*and|\s*,\s*or|\s*,|\s+and|\s+or)\s*`;
 const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of|(?:mentions|includes|contains|has) (?:any|one) of|(?:by|via|through|using|with|in|from|at|to) (?:one of|none of))(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
 const LIST_RE = new RegExp(String.raw`\b${LIST_OPS}(${ITEM}(?:${SEP}${ITEM})*)`, "gi");
@@ -363,7 +363,7 @@ function parseUnit(s, ctx) {
 // ---------- atoms ----------
 
 function tokenValue(token, ctx) {
-  const t = token.trim();
+  const t = token.trim().replace(/^the (?:number|string|boolean)\s+/i, "");
   if (/^Q\d+Q$/i.test(t)) return ctx.quotes[Number(t.slice(1, -1))];
   if (/^-?\d+$/.test(t)) return Number(t);
   if (/^true$/i.test(t)) return true;

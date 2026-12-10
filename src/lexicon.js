@@ -365,6 +365,8 @@ function enumLeaf(fact, kind, env) {
   if (typeof env.value === "string" && env.op) return leaf(fact, env.op, env.value);
   if (Array.isArray(env.value) && env.op) return leaf(fact, env.op, env.value);
   if (word) return leaf(fact, negated ? "neq" : "eq", word);
+  // a value of another type ("the number 1") is compared as said
+  if (env.op && env.value !== undefined) return leaf(fact, env.op, env.value);
   return null;
 }
 
