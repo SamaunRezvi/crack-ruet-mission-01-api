@@ -53,15 +53,19 @@ function present(obj, key) {
   return v;
 }
 
+const bad = () => {
+  throw invalid();
+};
+
 const check = {
-  str: (v) => typeof v === "string" || invalid(),
-  int: (v) => (Number.isSafeInteger(v) ? true : invalid()),
-  nonNeg: (v) => (Number.isSafeInteger(v) && v >= 0 ? true : invalid()),
-  pos: (v) => (Number.isSafeInteger(v) && v > 0 ? true : invalid()),
-  bool: (v) => typeof v === "boolean" || invalid(),
-  ts: (v) => parseTs(v) !== null || invalid(),
-  obj: (v) => isObj(v) || invalid(),
-  oneOf: (list) => (v) => list.includes(v) || invalid(),
+  str: (v) => typeof v === "string" || bad(),
+  int: (v) => Number.isSafeInteger(v) || bad(),
+  nonNeg: (v) => (Number.isSafeInteger(v) && v >= 0) || bad(),
+  pos: (v) => (Number.isSafeInteger(v) && v > 0) || bad(),
+  bool: (v) => typeof v === "boolean" || bad(),
+  ts: (v) => parseTs(v) !== null || bad(),
+  obj: (v) => isObj(v) || bad(),
+  oneOf: (list) => (v) => list.includes(v) || bad(),
 };
 
 function fields(obj, spec) {
