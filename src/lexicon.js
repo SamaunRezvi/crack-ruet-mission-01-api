@@ -1,0 +1,343 @@
+// Maps the meaning of one clause to a keyword of the table (Rule Language 2).
+// Each rule gets env = { subject, full, window, op, value } (all lowercase text)
+// and returns a leaf condition or null.
+const { SPECS } = require("./features");
+
+const leaf = (fact, op, value) => ({ fact, op, value });
+const has = (re, s) => re.test(s);
+
+// Booleans said in words: negation flips the value.
+const NEG = /\b(?:not|never|isn't|aren't|wasn't|weren't|hasn't|haven't|didn't|doesn't|no longer|other than|outside|away from|without)\b/;
+
+function boolLeaf(fact, env, positive) {
+  if (env.op === "is_missing") return leaf(fact, "is_missing", null);
+  if (typeof env.value === "boolean" && (env.op === "eq" || env.op === "neq")) {
+    return leaf(fact, env.op, env.value);
+  }
+  return leaf(fact, "eq", positive);
+}
+
+// ---------- feature inference ----------
+
+function inferFeature(env) {
+  const s = env.subject.replace(/\s+/g, " ");
+  const win = env.window;
+  const inc = /\bincluding (?:this|the current)|\bcounting (?:this|the current)|\bplus (?:this|the current)|\bas well as (?:this|the current)|\bthis (?:one|event|payment|transaction) (?:also )?counts|\bincluding itself/.test(s) ||
+    /\bincluding (?:this|the current)/.test(env.full);
+
+  const failed = /\b(?:failed|unsuccessful|unsuccessfully|did not succeed|didn't succeed|not successful|failures?)\b/.test(s);
+  const okLogin = /\b(?:successful|successfully|succeeded)\b/.test(s) && !failed;
+  const login = /\blog(?:in|ins|-in|ged in| in)\b|\bsign(?:ed)?[- ]in\b|\blogged\b/.test(s);
+  const simSwap = /\bsim\b/.test(s);
+  const pwReset = /\bpassword\b/.test(s);
+  const devChange = /\bdevice (?:change|changes|was changed|has changed)\b|\bchanged (?:their|the|his|her) device\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
+  const outgoing = /\boutgoing\b/.test(s);
+  const transfer = /\btransfers?\b/.test(s);
+  const cashout = /\bcash-?outs?\b|\bmfs\b/.test(s);
+  const card = /\bcard (?:payments?|transactions?|charges?|purchases?|txns?)\b|\bcard\b/.test(s);
+  const bill = /\bbills?\b/.test(s);
+
+  const types = new Set();
+  if (outgoing) ["TRANSFER", "MFS_CASHOUT", "CARD_TXN", "BILL_PAY"].forEach((t) => types.add(t));
+  if (transfer) types.add("TRANSFER");
+  if (cashout) types.add("MFS_CASHOUT");
+  if (card) types.add("CARD_TXN");
+  if (bill) types.add("BILL_PAY");
+  if (login) types.add("LOGIN");
+  const typeKey = [...types].sort().join(",");
+
+  // kind
+  let kind = null;
+  const minsSince = /\bminutes? (?:ago|since)\b|\bsince\b.*\b(?:last|latest|most recent)|\btime since\b|\bhow long\b|\b(?:last|latest|most recent)\b.*\bminutes? ago\b/.test(env.full);
+  if (minsSince && !/\bnumber of\b|\bhow many\b/.test(s)) kind = "since";
+  else if (/\b(?:total|sum|combined|altogether|add up|adds up)\b/.test(s)) kind = "sum";
+  else if (/\b(?:largest|biggest|highest|maximum|greatest|max)\b/.test(s)) kind = "max";
+  else if (/\b(?:different|distinct|unique|separate)\b/.test(s)) kind = "distinct";
+  else if (/\bnumber of\b|\bhow many\b|\bcount\b|\btimes\b|\b(?:payments?|transfers?|cash-?outs?|logins?|bills?|transactions?|charges?)\b/.test(s)) kind = "count";
+
+  const key = /\bsame card\b|\bthe card\b|\bthis card\b|\bcard_id\b/.test(s)
+    ? "card"
+    : /\bsame device\b|\bthe device\b|\bthis device\b|\bdevice_id\b/.test(s)
+      ? "device"
+      : /\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s)
+        ? "payee"
+        : /\bsame account\b|\bthis account\b|\bthe account\b|\bthat account\b|\bfrom the account\b/.test(s)
+          ? "account"
+          : /\bcustomer\b|\bthey\b|\btheir\b/.test(s)
+            ? "customer"
+            : null;
+  return { kind, typeKey, key, win, inc, failed, okLogin, login, simSwap, pwReset, devChange, s, big: false, small: false, types };
+}
+
+function tagFilter(spec) {
+  if (!spec.filter) return "none";
+  return spec.filter.tag || "other";
+}
+
+function specTypeKey(spec) {
+  return [...spec.types].sort().join(",");
+}
+
+function featureLeaf(env) {
+  const f = inferFeature(env);
+  const s = f.s;
+
+  // since-style (minutes since the latest X)
+  if (f.kind === "since") {
+    let name = null;
+    if (f.simSwap && /\bswap/.test(s)) name = "mins_since_sim_swap";
+    else if (f.pwReset && /\breset/.test(s)) name = "mins_since_reset";
+    else if (f.devChange || /\bdevice\b/.test(s)) name = "mins_since_device_change";
+    else if (f.login && f.failed) name = "mins_since_fail";
+    else if (f.login) name = "mins_since_login";
+    else if (/\boutgoing\b|\bpayment\b|\btransfer\b|\bcash-?out\b|\bcard\b|\bbill\b/.test(s)) name = "mins_since_out";
+    if (name) return withCompare("f." + name, env);
+  }
+
+  // last memo / reset method / new device
+  if (/\bmemo\b|\bnote\b/.test(s) && /\b(?:previous|earlier|last|latest|most recent|prior)\b/.test(s)) {
+    const name = f.types.has("MFS_CASHOUT") || /cash-?out/.test(s) ? "last_out_memo" : "last_memo";
+    return withCompare("f." + name, env);
+  }
+  if (f.pwReset && /\b(?:latest|last|most recent|previous|earlier)\b/.test(s) && /\b(?:method|by|via|through|using)\b|reset/.test(s) && env.value !== null && typeof env.value !== "number") {
+    return withCompare("f.last_reset_method", env);
+  }
+  if (/\bnew device\b|\bchanged to\b|\bmoved to\b/.test(s) && /\b(?:latest|last|most recent)\b/.test(s)) {
+    return withCompare("f.new_device", env);
+  }
+
+  if (!f.kind || f.kind === "since" || !f.win) {
+    // windowless sums etc are not in the table
+    if (f.kind === "since") return null;
+    if (!f.kind || !f.win) return null;
+  }
+
+  // filters
+  const failedFilter = f.failed;
+  const bigFilter = /BIGFILTER/i.test(env.full);
+  const smallFilter = /SMALLFILTER/i.test(env.full);
+  const newPayee = /\bfirst[- ]time payees?\b|\bnew payees?\b|\bnever (?:paid|sent)\b|\bnot (?:paid|sent) before\b/.test(s) && f.kind === "sum";
+  let filterTag = "none";
+  if (failedFilter && f.login) filterTag = "failed";
+  else if (bigFilter) filterTag = "big";
+  else if (smallFilter) filterTag = "small";
+  else if (newPayee) filterTag = "newpayee";
+
+  // distinct field
+  let field = null;
+  if (f.kind === "distinct") {
+    if (/\bagents?\b/.test(s)) field = "agent";
+    else if (/\bdevices?\b/.test(s) && !/\bsame device\b/.test(s)) field = "device";
+    else if (/\b(?:people|persons?|customers?|users?)\b/.test(s) && /\bdevice\b/.test(s)) field = "customer";
+    else field = "account";
+    if (field === "account" && f.key === "device") field = "customer";
+  }
+
+  const matches = [];
+  for (const [name, spec] of Object.entries(SPECS)) {
+    if (spec.agg !== f.kind && !(f.kind === "count" && spec.agg === "count")) continue;
+    if (spec.agg === "since" || spec.agg === "last") continue;
+    if (spec.window !== f.win) continue;
+    if (tagFilter(spec) !== filterTag) continue;
+    if (f.kind === "distinct" && spec.fieldTag !== field) continue;
+    matches.push([name, spec]);
+  }
+
+  const typeKey = f.typeKey;
+  let pool = matches.filter(([, spec]) => specTypeKey(spec) === typeKey);
+  if (!pool.length && f.kind === "distinct") pool = matches;
+  if (!pool.length && f.kind === "count" && f.login && f.key === "device") pool = matches.filter(([, sp]) => sp.types.includes("LOGIN"));
+  if (!pool.length) return null;
+  if (pool.length > 1) {
+    const byInc = pool.filter(([, spec]) => !!spec.include === f.inc);
+    if (byInc.length) pool = byInc;
+  }
+  if (pool.length > 1 && f.key) {
+    const byKey = pool.filter(([, spec]) => spec.key === f.key);
+    if (byKey.length) pool = byKey;
+  }
+  // inclusive features exist only as a named pair, prefer the exact flag
+  const exact = pool.filter(([, spec]) => !!spec.include === f.inc);
+  const pick = exact.length ? exact[0] : pool[0];
+  return withCompare("f." + pick[0], env);
+}
+
+function withCompare(fact, env) {
+  if (!env.op) return null;
+  return leaf(fact, env.op, env.value);
+}
+
+// ---------- the rule list ----------
+
+const rules = [];
+const add = (fn) => rules.push(fn);
+
+// counterparty.* built-ins
+add((env) => {
+  const s = env.subject;
+  if (/\bconfirmed\b.*\bfraud|\bfraudster\b|\banalysts?\b.*\b(?:confirmed|marked|flagged)\b|\bconfirmed as fraud/.test(s) && !/\bamount\b/.test(s)) {
+    return boolLeaf("counterparty.confirmed_fraud", env, !/\b(?:not|never|hasn't|haven't|no)\b/.test(s));
+  }
+  return null;
+});
+add((env) => {
+  const s = env.subject;
+  if (/\bbeneficiar/.test(s) && /\b(?:minutes?|since|ago)\b/.test(env.full) && env.op) {
+    return leaf("counterparty.mins_since_beneficiary_add", env.op, env.value);
+  }
+  return null;
+});
+add((env) => {
+  const s = env.subject;
+  if (/\bfirst paid\b|\bfirst sent\b|\bfirst (?:transferred|paid)\b|\bpaying this payee\b/.test(s) && /\bdays?\b/.test(env.full) && env.op) {
+    return leaf("counterparty.first_seen_days", env.op, env.value);
+  }
+  return null;
+});
+add((env) => {
+  const s = env.subject;
+  if (/\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s) && /\b(?:never|before|new|first)\b/.test(s) && !/minutes?|days?\b/.test(env.full.replace(/\bin the \d+ minutes\b/, ""))) {
+    const never = /\bnever\b|\bnew\b|\bnot (?:paid|sent)\b|\bhaven't (?:paid|sent)\b|\bhas not (?:paid|sent)\b|\bhave not (?:paid|sent)\b|\bfirst time\b|\bfirst[- ]time\b/.test(s);
+    const alreadyPaid = /\b(?:has|have|had) (?:already )?(?:paid|sent)\b.*\bbefore\b|\balready (?:paid|sent)\b|\bpaid before\b|\bknown payee\b|\bexisting payee\b/.test(s) && !never;
+    return boolLeaf("counterparty.is_new", env, alreadyPaid ? false : true);
+  }
+  return null;
+});
+
+// built-in numeric/boolean facts
+add((env) => {
+  const s = env.subject;
+  if (/\bpercent\b|%|\bpercentage\b/.test(s) && /\bmonthly\b/.test(s) && env.op) {
+    return leaf("txn.amount_pct_of_monthly_avg", env.op, env.value);
+  }
+  return null;
+});
+add((env) => {
+  const s = env.subject;
+  if (/\bbalance\b/.test(s) && !/\bhold/.test(s) && env.op) return leaf("account.balance", env.op, env.value);
+  return null;
+});
+add((env) => {
+  const s = env.subject;
+  if (/\bhour\b|\bo'clock\b|\btime of day\b/.test(s) && env.op) return leaf("txn.hour", env.op, env.value);
+  return null;
+});
+add((env) => {
+  const s = env.subject;
+  if (typeof env.value === "string" || Array.isArray(env.value)) return null;
+  if (/\bhome\b|\busual (?:city|district|place|location)\b|\bnormal (?:city|district)\b|\bregistered (?:city|district)\b/.test(s) && /\b(?:made|happened|done|located|sent|used|placed|carried|initiated|where|from|in|away|outside|geo)\b/.test(s)) {
+    if (/\bcustomer's (?:home|usual) (?:city|district)\b is\b/.test(s) && env.op) return null;
+    return boolLeaf("txn.geo_is_home", env, !NEG.test(s));
+  }
+  return null;
+});
+
+// features
+add((env) => featureLeaf(env));
+
+// event fields
+const FIELD_RULES = [
+  [/\bamount\b|\bworth\b|\bsum of money\b/, "event.amount", "num"],
+  [/\bsegment\b|\b(?:student|salaried|business|elderly|expat family|general) (?:customer|customers|account|accounts|segment)\b/, "event.customer.segment", "enum:segment"],
+  [/\bage band\b|\baged?\b/, "event.customer.age_band", "enum:age"],
+  [/\baccount (?:is|was)? ?\d+ days old\b|\baccount age\b|\bdays since the (?:customer's )?account was opened\b|\baccount was opened\b|\baccount has existed\b/, "event.customer.account_age_days", "num"],
+  [/\blast active\b|\binactive\b|\bdormant for\b|\bdays since the customer was last active\b|\bwas last active\b/, "event.customer.last_active_days", "num"],
+  [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b/, "event.customer.avg_monthly_out", "num"],
+  [/\bhome (?:city|district|geo|location)\b|\busual (?:city|district)\b|\bregistered (?:city|district)\b/, "event.customer.home_geo", "str"],
+  [/\bagent\b/, "event.agent_id", "str"],
+  [/\bmerchant'?s? country\b|\bmerchant is (?:in|from) (?:the country)?\b|\bcountry of the merchant\b|\bmerchant country\b/, "event.merchant.country", "str"],
+  [/\bmerchant'?s? categor|\bmerchant (?:sells|type)\b|\bcategory of the merchant\b|\bmerchant categor/, "event.merchant.category", "str"],
+  [/\bmerchant\b/, "event.merchant.id", "str"],
+  [/\bbiller\b|\bbill category\b|\bkind of bill\b|\btype of bill\b/, "event.biller_category", "str"],
+  [/\bentry mode\b|\bused (?:online|at a point of sale)\b|\bpoint of sale\b|\bonline\b|\bin person\b/, "event.entry_mode", "enum:entry"],
+  [/\bcard\b.*\bid\b|\bcard used\b|\bthe card\b/, "event.card_id", "str"],
+  [/\bmemo\b|\bnote\b|\bnarration\b/, "event.memo", "str"],
+  [/\brail\b|\bsent (?:by|over|through|via) (?:npsb|beftn|rtgs|internal)\b|\b(?:npsb|beftn|rtgs)\b/, "event.rail", "enum:rail"],
+  [/\bpayee'?s? bank\b|\bbank of the payee\b|\bpayee is at\b/, "event.counterparty.bank", "str"],
+  [/\bpayee'?s? name\b|\bname of the payee\b/, "event.counterparty.name", "str"],
+  [/\bpayee'?s? account\b|\baccount of the payee\b|\bpayee account\b/, "event.counterparty.account_id", "str"],
+  [/\bsource country\b|\bremittance (?:came|comes) from\b|\bcountry the remittance\b/, "event.source_country", "str"],
+  [/\bsalary (?:was )?paid by\b|\bsalary source\b|\bpaid the salary\b/, "event.source", "str"],
+  [/\bdevice\b/, "event.device_id", "str"],
+  [/\b(?:city|district|geo|location|place|made in|made from|made at)\b/, "event.geo", "str"],
+  [/\bcustomer id\b|\bcustomer is\b|\bcustomer's id\b/, "event.customer.id", "str"],
+  [/\baccount\b/, "event.account_id", "str"],
+];
+
+const ENUM_WORDS = {
+  segment: [
+    [/\bstudents?\b/, "STUDENT"],
+    [/\bsalaried\b/, "SALARIED"],
+    [/\bbusiness\b/, "BUSINESS"],
+    [/\belderly\b/, "ELDERLY"],
+    [/\bexpat family\b|\bexpat\b/, "EXPAT_FAMILY"],
+    [/\bgeneral\b/, "GENERAL"],
+  ],
+  rail: [
+    [/\bnpsb\b/, "NPSB"],
+    [/\bbeftn\b/, "BEFTN"],
+    [/\brtgs\b/, "RTGS"],
+    [/\binternal\b/, "INTERNAL"],
+  ],
+  entry: [
+    [/\bonline\b/, "ONLINE"],
+    [/\bpoint of sale\b|\bin person\b|\bpos\b/, "POS"],
+  ],
+};
+
+function enumLeaf(fact, kind, env) {
+  const s = env.subject;
+  const negated = NEG.test(s.replace(/\bnot\b(?= the case)/, ""));
+  let word = null;
+  if (kind === "enum:age") {
+    const m = /\b(18-25|26-35|36-45|46-59|60\+|60 or more|60 or older)\b/.exec(s);
+    if (m) word = m[1].startsWith("60") ? "60+" : m[1];
+  } else {
+    for (const [re, val] of ENUM_WORDS[kind.slice(5)]) if (re.test(s)) { word = val; break; }
+  }
+  if (typeof env.value === "string" && env.op) return leaf(fact, env.op, env.value);
+  if (Array.isArray(env.value) && env.op) return leaf(fact, env.op, env.value);
+  if (word) return leaf(fact, negated ? "neq" : "eq", word);
+  return null;
+}
+
+add((env) => {
+  const s = env.subject;
+  // event type said in words: "it's an MFS cash-out", "a card payment"
+  const tm = /^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) (transfer|mfs cash-?out|card payment|bill payment|login|sim swap|password reset|salary credit)\b/.exec(s.trim());
+  if (tm && !env.op) {
+    const map = {
+      transfer: "TRANSFER",
+      "mfs cash-out": "MFS_CASHOUT",
+      "mfs cashout": "MFS_CASHOUT",
+      "card payment": "CARD_TXN",
+      "bill payment": "BILL_PAY",
+      login: "LOGIN",
+      "sim swap": "SIM_SWAP",
+      "password reset": "PASSWORD_RESET",
+      "salary credit": "SALARY_CREDIT",
+    };
+    return leaf("event.type", "eq", map[tm[1]]);
+  }
+  return null;
+});
+
+add((env) => {
+  const s = env.subject;
+  for (const [re, fact, kind] of FIELD_RULES) {
+    if (!re.test(s)) continue;
+    if (kind.startsWith("enum:")) {
+      const l = enumLeaf(fact, kind, env);
+      if (l) return l;
+      continue;
+    }
+    if (!env.op) {
+      // bare presence checks are not part of the language
+      continue;
+    }
+    return leaf(fact, env.op, env.value);
+  }
+  return null;
+});
+
+module.exports = rules;
