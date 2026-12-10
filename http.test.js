@@ -178,3 +178,80 @@ test("sessions are isolated", async () => {
   assert.equal(a.body.decision, "APPROVE");
   assert.deepEqual(b.body.reason_codes, ["INSUFFICIENT_FUNDS"]);
 });
+
+test("internal transfers, verdicts, freeze and money in", async () => {
+  await start("T1", 10000, {
+    rules: {
+      version: "R-1",
+      default: { decision: "APPROVE", reason: "NONE" },
+      rules: [
+        {
+          id: "R-A",
+          priority: 1,
+          enabled: true,
+          text: "If the amount is 5000 Taka or more and the number of earlier transfers or MFS cash-outs of 10000 Taka or more from the same device in the 60 minutes before this one is at least 1, decline it as mule activity and freeze the account, and don't check any further rules.",
+        },
+        {
+          id: "R-B",
+          priority: 2,
+          enabled: true,
+          text: "Hold it for the analysts as an account takeover when the amount is 3000 Taka or more, and keep checking the rest.",
+        },
+        {
+          id: "R-OFF",
+          priority: 3,
+          enabled: false,
+          text: "Decline it as card testing when the amount is 1 Taka or more, and keep checking the rest.",
+        },
+      ],
+    },
+  });
+  const transfer = (seq, amount, min) => ({
+    session_id: "T1",
+    seq,
+    type: "TRANSFER",
+    ts: `2026-12-10T22:${String(min).padStart(2, "0")}:00+06:00`,
+    received_at: `2026-12-10T22:${String(min).padStart(2, "0")}:01+06:00`,
+    customer: customer("C-1"),
+    account_id: "A-1",
+    amount,
+    rail: "INTERNAL",
+    device_id: "D-1",
+    geo: "Dhaka",
+    counterparty: { account_id: "A-2", bank: "Byte City Bank", name: "Two", first_seen: null },
+  });
+  const held = await post(transfer(2, 4000, 1));
+  assert.equal(held.body.decision, "HOLD");
+  assert.equal(held.body.balance_after, 6000);
+  assert.deepEqual(Object.keys(held.body.facts).sort(), ["f.dev_big_60m"]);
+  assert.equal(held.body.facts["f.dev_big_60m"], 0);
+
+  // legit verdict captures the hold and credits the receiving account
+  await post({
+    session_id: "T1", seq: 3, type: "ANALYST_VERDICT", ts: "2026-12-10T22:02:00+06:00",
+    received_at: "2026-12-10T22:02:00+06:00", ref_seq: 2, verdict: "LEGIT",
+  });
+  const credit = await post({
+    session_id: "T1", seq: 4, type: "SALARY_CREDIT", ts: "2026-12-10T22:03:00+06:00",
+    received_at: "2026-12-10T22:03:00+06:00", customer: customer("C-2"), account_id: "A-2", amount: 500, source: "Acme",
+  });
+  assert.equal(credit.body.balance_after, 4500);
+  assert.equal(credit.body.decision, "APPROVE");
+
+  const big = await post(transfer(5, 20000, 4));
+  assert.deepEqual(big.body.reason_codes, ["INSUFFICIENT_FUNDS"]);
+
+  const t6 = transfer(6, 6000, 5);
+  const t6r = await post({ ...t6, amount: 2000 });
+  assert.equal(t6r.body.decision, "APPROVE");
+  assert.equal(t6r.body.balance_after, 4000);
+});
+
+test("a counted window the table does not define reads a missing fact", async () => {
+  const { compileRule } = require("./src/compile");
+  const r = compileRule({
+    id: "R", priority: 1, enabled: true,
+    text: "If the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from this account in the 7 minutes before this one is more than 1000 Taka, decline it as card testing, and keep checking the rest.",
+  });
+  assert.equal(r.when.fact.startsWith("unknown."), true);
+});
