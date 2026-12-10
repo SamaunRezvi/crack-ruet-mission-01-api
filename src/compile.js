@@ -98,7 +98,7 @@ function extractOutcome(sentence) {
 }
 
 const FILLER_ONLY =
-  /^(?:[,;:.\s]|\b(?:and|then|once|that|matches|it|does|if|so|in|case|when|whenever|also|the|rule|this|is|met|are|all|of|them|true|fires|applies|done|otherwise)\b)*$/i;
+  /^(?:[,;:.\s]|\b(?:and|then|once|that|matches|it|does|if|so|in|case|when|whenever|also|the|rule|this|is|met|are|all|of|them|true|fires|applies|done|otherwise|you|find|see|spot|one|such|happens|there)\b)*$/i;
 
 function splitSentences(text) {
   return text
@@ -126,6 +126,10 @@ const LEAD_RE = /^(?:if|when|whenever|where|once|in case|provided that|so long a
 
 function tidyCondition(s) {
   let t = s.replace(/\s+/g, " ").trim();
+  // "look for a transfer to a new payee where the amount is ..." is two clauses
+  const look = /^(?:look|watch|check|keep an eye) (?:out )?for (.*?) (?:where|whose|in which|on which) (.*)$/i.exec(t);
+  if (look) t = `${look[1]} , and ${look[2]}`;
+  t = t.replace(/^(?:look|watch|check|keep an eye) (?:out )?for /i, "");
   for (;;) {
     const before = t;
     t = t
