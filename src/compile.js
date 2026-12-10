@@ -35,6 +35,28 @@ function numberWords(s) {
   return s;
 }
 
+// Every other way to say a bound becomes one of the published words.
+const MORE_W = String.raw`(?:greater|more|higher|bigger|larger)`;
+const LESS_W = String.raw`(?:less|fewer|lower|smaller)`;
+const COMPARISON_WORDS = [
+  [new RegExp(String.raw`\b${MORE_W} than or equal to\b|\bequal to or ${MORE_W} than\b|\bat or above\b|\b(?:not|no) (?:below|under)\b|\bno (?:lower|smaller) than\b|\bnot (?:lower|smaller) than\b|\ba minimum of\b|\bminimum\b(?= \d)`, "gi"), "at least"],
+  [new RegExp(String.raw`\b${LESS_W} than or equal to\b|\bequal to or ${LESS_W} than\b|\bat or below\b|\b(?:not|no) (?:above|over)\b|\bno (?:higher|bigger|larger) than\b|\bnot (?:higher|bigger|larger|greater) than\b|\ba maximum of\b|\bmaximum\b(?= \d)`, "gi"), "at most"],
+  [/\b(?:higher|bigger|larger) than\b/gi, "more than"],
+  [/\b(?:lower|smaller) than\b/gi, "less than"],
+  [/\banything (?:but|other than|except)\b/gi, "other than"],
+  [/\bprecisely\b/gi, "exactly"],
+  [/\s*(?:>=|=>|≥)\s*(?=-?\d)/g, " at least "],
+  [/\s*(?:<=|=<|≤)\s*(?=-?\d)/g, " at most "],
+  [/\s*(?:!=|<>|≠)\s*(?=-?\d|Q\d)/g, " is not equal to "],
+  [/\s*>\s*(?=-?\d)/g, " more than "],
+  [/\s*<\s*(?=-?\d)/g, " less than "],
+  [/\s*==?\s*(?=-?\d|Q\d)/g, " equal to "],
+];
+function comparisonWords(s) {
+  for (const [re, to] of COMPARISON_WORDS) s = s.replace(re, to);
+  return s;
+}
+
 // Values joined by "or" or "nor" are a list said loosely: give them the list words.
 const VITEM = String.raw`(?:Q\d+Q|${ENUM_WORDS})`;
 const VRUN = String.raw`(${VITEM}(?:\s*,\s*${VITEM})*)\s*,?`;
@@ -155,6 +177,7 @@ function prepare(raw) {
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   s = numberWords(s);
+  s = comparisonWords(s);
   // "30,000" and "1,00,000" are one number; "Tk 500", "BDT 500" and the taka sign name the unit first
   s = s.replace(/\b(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})\b(?![.,]?\d)/g, (m) => m.replace(/,/g, ""));
   s = s.replace(/(?:\b(?:Tk|BDT)\.?|৳)\s*(\d+(?:\.\d+)?)\b/gi, "$1 Taka");

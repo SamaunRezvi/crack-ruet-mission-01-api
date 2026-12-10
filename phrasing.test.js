@@ -446,3 +446,17 @@ test("brackets around a whole clause are only brackets", () => {
   assert.deepEqual(h("the amount is (at least) 5000 Taka"), { fact: "event.amount", op: "gte", value: 5000 });
   assert.deepEqual(h("the payee is new (never paid before)"), NEW);
 });
+
+test("every other way to say a bound reads as the published words", () => {
+  const op = (c) => { const w = whenOf(`Hold it with no fraud reason when the amount is ${c}, and keep checking the rest.`); return [w.fact, w.op, w.value]; };
+  const cases = [
+    ["greater than or equal to 5000 Taka", "gte"], ["equal to or more than 5000 Taka", "gte"],
+    ["less than or equal to 5000 Taka", "lte"], ["equal to or less than 5000 Taka", "lte"],
+    [">= 5000 Taka", "gte"], ["> 5000 Taka", "gt"], ["<= 5000 Taka", "lte"], ["< 5000", "lt"], ["= 5000", "eq"], ["!= 5000", "neq"],
+    ["not below 5000 Taka", "gte"], ["not above 5000 Taka", "lte"], ["not under 5000 Taka", "gte"], ["not over 5000 Taka", "lte"],
+    ["at or above 5000 Taka", "gte"], ["at or below 5000 Taka", "lte"], ["a minimum of 5000 Taka", "gte"], ["a maximum of 5000 Taka", "lte"],
+    ["higher than 5000 Taka", "gt"], ["lower than 5000 Taka", "lt"], ["no lower than 5000 Taka", "gte"], ["no higher than 5000 Taka", "lte"],
+    ["anything but 5000 Taka", "neq"], ["precisely 5000 Taka", "eq"],
+  ];
+  for (const [c, want] of cases) assert.deepEqual(op(c), ["event.amount", want, 5000], c);
+});
