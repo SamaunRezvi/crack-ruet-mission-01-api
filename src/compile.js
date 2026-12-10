@@ -80,6 +80,8 @@ function prepare(raw) {
   });
   // Asides on whether this event counts become one plain phrase, without commas.
   s = s.replace(EXCLUDE_RE, " ").replace(INCLUDE_AFTER_RE, " including this one ").replace(INCLUDE_BEFORE_RE, " including this one ");
+  // "must also be new" says the same as "is new"
+  s = s.replace(/\b(?:must|should|has to|have to|needs? to)(?: also)? be\b/gi, "is");
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   // Every way of saying a window becomes "in the N minutes".
@@ -165,7 +167,7 @@ function splitRule(text) {
     const cleaned = rest.replace(/\bfor the analysts\b/gi, " ");
     if (!FILLER_ONLY.test(cleaned)) parts.push(cleaned);
   }
-  return { outcome, condText: parts.join(" ") };
+  return { outcome, condText: parts.join(" "), parts };
 }
 
 const LEAD_RE = /^(?:(?:this|the rule|this rule|it) (?:applies|fires|matches|kicks in|is for the case) (?:when|if|whenever|where)|this is (?:for )?when|if|when|whenever|where|once|in case|provided that|so long as|as long as|for any event where|every time|in the case where|for events where|for any|for every)\b[\s,]*/i;
@@ -185,6 +187,7 @@ function tidyCondition(s) {
   const look = /^(?:look|watch|check|keep an eye) (?:out )?for (.*?) (?:where|whose|in which|on which) (.*)$/i.exec(t);
   if (look) t = `${look[1]} , and ${look[2]}`;
   t = t.replace(/^(?:look|watch|check|keep an eye) (?:out )?for /i, "");
+  t = t.replace(/^(?:look at|consider|take|this rule is about|this is about|we are looking at)\s+/i, "");
   for (;;) {
     const before = t;
     t = t
@@ -582,12 +585,43 @@ function parseAtom(rawText, ctx) {
 
 // ---------- ruleset ----------
 
+// A sentence that only announces a group ("Two things must be true.")
+const ALL_SENTENCE =
+  /^(?:(?:all|both|each|every one) of (?:these|them|the following)(?: things| conditions)?|(?:two|three|four|five|\d+|all|both) (?:things|conditions)|the following)(?: (?:must|need to|have to|should))?(?: all| both)? (?:be true|is true|hold|apply|be met|is met|come together|are true|are met|hold true|all hold|are all true)$/i;
+const ANY_SENTENCE =
+  /^(?:any one|at least one|one or more|any) of (?:these|them|the following)(?: things| conditions)?(?: is enough| will do| is true| holds| (?:must|needs to|has to|should) (?:be true|hold))$/i;
+const ORDINAL_LEAD = /^(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|fourth|fifth|also|finally|next|plus|in addition|additionally|moreover|on top of that|besides that)\b,?\s*/i;
+
+// Each sentence of the condition is its own part; sentences add up unless a
+// sentence like "Any one of these is enough." says otherwise.
+function conditionOf(parts, ctx) {
+  const nodes = [];
+  let kind = "all";
+  for (const raw of parts) {
+    let t = tidyCondition(raw);
+    for (;;) {
+      const before = t;
+      t = tidyCondition(t.replace(ORDINAL_LEAD, ""));
+      if (t === before) break;
+    }
+    if (!t) continue;
+    if (ALL_SENTENCE.test(t)) continue;
+    if (ANY_SENTENCE.test(t)) {
+      kind = "any";
+      continue;
+    }
+    nodes.push(parseExpr(protect(t), ctx));
+  }
+  if (nodes.length === 0) return { all: [] };
+  if (nodes.length === 1) return nodes[0];
+  return kind === "any" ? { any: nodes } : { all: nodes };
+}
+
 function compileRule(rule) {
   const { text, quotes, lists } = prepare(rule.text);
   const ctx = { quotes, lists };
-  const { outcome, condText } = splitRule(text);
-  const condition = tidyCondition(condText);
-  const when = condition ? parseExpr(protect(condition), ctx) : { all: [] };
+  const { outcome, parts } = splitRule(text);
+  const when = conditionOf(parts, ctx);
   return {
     id: rule.id,
     priority: rule.priority,

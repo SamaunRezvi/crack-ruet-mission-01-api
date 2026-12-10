@@ -120,3 +120,13 @@ test("a leading kind of event limits the rule to it", () => {
   assert.deepEqual(whenOf("Hold it as mule activity when this one is more than 5000 Taka, and keep checking the rest."), { fact: "event.amount", op: "gt", value: 5000 });
   assert.deepEqual(whenOf("Hold it as a dormant reactivation when the customer now sends a transfer of at least 20000 Taka, and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gte", value: 20000 }] });
 });
+
+test("conditions spread over several sentences add up", () => {
+  const ELDERLY = { fact: "event.customer.segment", op: "eq", value: "ELDERLY" };
+  assert.deepEqual(whenOf("Look at transfers to a payee the customer has never paid before. If the customer is elderly, hold it as a social engineering scam and keep checking the rest."), { all: [NEW, ELDERLY] });
+  assert.deepEqual(whenOf("The customer is elderly. The payee is new. Hold it as a social engineering scam and keep checking the rest."), { all: [ELDERLY, NEW] });
+  assert.deepEqual(whenOf("Two things must be true. First, the customer is elderly. Second, the payee is new. Then hold it as a social engineering scam and keep checking the rest."), { all: [ELDERLY, NEW] });
+  assert.deepEqual(whenOf("Hold it as a social engineering scam when the customer is elderly. The payee must also be new. Keep checking the rest."), { all: [ELDERLY, NEW] });
+  assert.deepEqual(whenOf("Any one of these is enough. The customer is elderly. The payee is new. Hold it as a social engineering scam and keep checking the rest."), { any: [ELDERLY, NEW] });
+  assert.deepEqual(whenOf("If any one of these is true: the rail is RTGS, the amount is less than 100. The payee is new. Hold it as mule activity and keep checking the rest."), { all: [{ any: [RTGS, SMALL] }, NEW] });
+});
