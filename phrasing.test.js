@@ -291,3 +291,17 @@ test("missing said plainly, N times a monthly outflow, and no payment for N minu
   assert.deepEqual(h("the account has had no outgoing payment for at least 10000 minutes"), { fact: "f.mins_since_out", op: "gte", value: 10000 });
   assert.deepEqual(h("the customer has not logged in for more than 30 minutes"), { fact: "f.mins_since_login", op: "gt", value: 30 });
 });
+
+test("a kind with its size said without a lead, after a verb, or with other words", () => {
+  const AMT = (op, value) => ({ fact: "event.amount", op, value });
+  const T = (value) => ({ fact: "event.type", op: "eq", value });
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("a card payment of more than 20000 Taka is made"), { all: [T("CARD_TXN"), AMT("gt", 20000)] });
+  assert.deepEqual(h("it is a card payment above 20000 Taka"), { all: [T("CARD_TXN"), AMT("gt", 20000)] });
+  assert.deepEqual(h("it is a transfer over 20000 Taka"), { all: [T("TRANSFER"), AMT("gt", 20000)] });
+  assert.deepEqual(h("the customer pays a bill of more than 5000 Taka"), { all: [T("BILL_PAY"), AMT("gt", 5000)] });
+  assert.deepEqual(h("the customer cashes out more than 5000 Taka"), { all: [T("MFS_CASHOUT"), AMT("gt", 5000)] });
+  assert.deepEqual(h("a card payment of 100 Taka or less was made in the last 10 minutes"), { fact: "f.small_card_10m", op: "gte", value: 1 });
+  // a text field is never ordered against a number
+  assert.ok(h("there was a card payment of 100 Taka or less before this one").fact.startsWith("unknown."));
+});

@@ -452,6 +452,8 @@ add((env) => {
       // bare presence checks are not part of the language
       continue;
     }
+    // a text field is never "more than" a number: the clause means something else
+    if (kind === "str" && /^(?:gt|gte|lt|lte)$/.test(env.op)) continue;
     return leaf(fact, env.op, env.value);
   }
   return null;

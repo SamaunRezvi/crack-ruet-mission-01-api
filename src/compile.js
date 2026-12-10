@@ -599,6 +599,13 @@ function splitJoined(rawText, ctx) {
   return { node: joins.includes("or") && !joins.includes("and") ? { any: nodes } : { all: nodes } };
 }
 
+// "(it's) a transfer of more than 30000 Taka": the kind, then a size
+const SIZED_RE = new RegExp(
+  String.raw`^(?:(?:it is|it's|this is|it was|the event is|(?:the|this) (?:payment|transaction|event) is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) )?(an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment|(?:utility )?bill)) (?:(of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is|that is|which is|amounting to|totall?ing) )?(.+)$`,
+  "i"
+);
+// What a size starts with: a comparison word or the number itself
+const SIZE_START = /^(?:more|less|fewer|greater|at (?:least|most)|no (?:more|less)|not (?:more|less)|over|above|under|below|exactly|up to|exceeding|-?\d|BETWEEN_)/i;
 // A real number, not the digits inside a quote or list placeholder
 const hasNumber = (t) => /\d/.test(t.replace(/\b[QL]\d+[QL]\b/gi, " "));
 
@@ -617,8 +624,16 @@ function parseAtom(rawText, ctx) {
     return { all: [parseAtom(`it's a ${own[1]}`, ctx), parseAtom(`the amount is ${own[2]}`, ctx)] };
   }
   // "it's a transfer of more than 30000 Taka" is the kind and the amount
-  const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is) (.+)$/i.exec(rawText.trim());
-  if (sized && hasNumber(sized[2])) {
+  let sized = SIZED_RE.exec(rawText.trim());
+  if (sized && !(sized[2] || SIZE_START.test(sized[3]))) sized = null;
+  if (sized && (!hasNumber(sized[3]) || /\bminutes?\b|\bin the (?:last|past|previous)\b|\bearlier\b|\bbefore (?:this|it|that|now)\b/i.test(sized[3]))) sized = null;
+  // "the customer cashes out more than 5000 Taka", "pays a bill of more than 5000 Taka"
+  const verb = sized ? null : /^(?:the customer|they|he|she) (?:(cash(?:es)? out)|pays? an? (?:utility )?(bill)(?: of| for| worth)?) (.+)$/i.exec(rawText.trim());
+  if (verb && hasNumber(verb[3]) && SIZE_START.test(verb[3]) && !/\bminutes?\b/i.test(verb[3])) {
+    return { all: [parseAtom(verb[1] ? "it's a cash-out" : "it's a bill payment", ctx), parseAtom(`the amount is ${verb[3]}`, ctx)] };
+  }
+  if (sized) sized = [sized[0], sized[1].replace(/ bill$/i, " bill payment"), sized[3]];
+  if (sized) {
     // "a transfer of 30000 Taka or more to a payee they have never paid before" is three clauses
     const to = /^(.*?\d.*?)\s+(to (?:a|the|this|that|an) (?:new )?payee\b.*)$/i.exec(sized[2]);
     if (to) {
