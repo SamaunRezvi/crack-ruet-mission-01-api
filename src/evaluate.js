@@ -123,23 +123,24 @@ function runRules(ruleset, ctx) {
       facts,
     };
   }
-  let top = -1;
-  for (const r of matched) top = Math.max(top, SEVERITY[r.then.decision]);
-  const winners = matched.filter((r) => SEVERITY[r.then.decision] === top);
-  const decision = winners[0].then.decision;
-  // Reasons of every matched rule, in evaluation order, without repeats
-  let reasons = [];
-  for (const r of matched) {
-    if (!reasons.includes(r.then.reason)) reasons.push(r.then.reason);
-  }
-  if (reasons.length > 1) reasons = reasons.filter((r) => r !== "NONE");
+  const { decision, reasons } = aggregate(matched);
   return {
     decision,
     reasons,
     matched: matched.map((r) => r.id),
-    freeze: decision === "DECLINE" && winners.some((r) => r.then.freeze),
+    freeze: decision === "DECLINE" && matched.some((r) => r.then.decision === "DECLINE" && r.then.freeze),
     facts,
   };
+}
+
+// The documents do not say how several matched rules combine. The strictest
+// decision wins and every matched rule's reason is listed in evaluation order.
+// Kept in one place so it can change if the organisers rule otherwise.
+function aggregate(matched) {
+  let top = -1;
+  for (const r of matched) top = Math.max(top, SEVERITY[r.then.decision]);
+  const decision = Object.keys(SEVERITY).find((d) => SEVERITY[d] === top);
+  return { decision, reasons: matched.map((r) => r.then.reason) };
 }
 
 module.exports = { compareLeaf, readPath, resolveFact, runRules };
