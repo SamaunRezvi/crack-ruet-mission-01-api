@@ -159,6 +159,15 @@ function prepare(raw) {
   s = s.replace(/\b(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})\b(?![.,]?\d)/g, (m) => m.replace(/,/g, ""));
   s = s.replace(/(?:\b(?:Tk|BDT)\.?|৳)\s*(\d+(?:\.\d+)?)\b/gi, "$1 Taka");
   s = s.replace(/\b(\d+(?:\.\d+)?) (?:Taka|Tk\.?|BDT) (?:Taka|Tk\.?|BDT)\b/gi, "$1 Taka");
+  // Weeks, months and years of a day count are days; a window of days is an age at most that
+  s = s.replace(/(?:\b\d+|(?<=\b(?:than|least|most|for|within|in|over|under|about|nearly|just|past|last) )(?:an?|one)) (weeks?|months?|years?)\b/gi, (m, u) => {
+    const n = m.split(" ")[0];
+    const k = /^w/i.test(u) ? 7 : /^m/i.test(u) ? 30 : 365;
+    return `${(/^\d+$/.test(n) ? Number(n) : 1) * k} days`;
+  });
+  s = s.replace(/\b(?:in|within|during|over) the (?:last|past|previous) (\d+) days\b|\bwithin (\d+) days\b(?! (?:of|after|before)\b)/gi, (m, a, b) => `${a || b} days ago or less`);
+  s = s.replace(/\b(?:is|was) (?:newer|younger) than (\d+) days\b/gi, "is less than $1 days old");
+  s = s.replace(/\b(?:is|was) older than (\d+) days\b/gi, "is more than $1 days old");
   // "25 mins", "within 60 minutes", "60 minutes before this payment"
   s = s.replace(/\b(\d+) ?(?:mins?|minute)\b\.?/gi, "$1 minutes");
   s = s.replace(/\bwithin (\d+) minutes\b(?! (?:of|after|before)\b)/gi, "in the last $1 minutes");

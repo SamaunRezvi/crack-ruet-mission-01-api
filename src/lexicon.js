@@ -248,7 +248,7 @@ add((env) => {
 });
 add((env) => {
   const s = env.subject;
-  if (/\bfirst paid\b|\bfirst sent\b|\bfirst (?:transferred|paid)\b|\bpaying this payee\b/.test(s) && /\bdays?\b/.test(env.full) && env.op) {
+  if (/\bfirst paid\b|\bfirst sent\b|\bfirst seen\b|\bfirst (?:transferred|paid)\b|\bpaying this payee\b/.test(s) && /\bdays?\b/.test(env.full) && env.op) {
     return leaf("counterparty.first_seen_days", env.op, env.value);
   }
   return null;

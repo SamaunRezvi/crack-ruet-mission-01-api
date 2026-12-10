@@ -416,3 +416,17 @@ test("numbers in words, short minutes, within N minutes and N minutes before thi
   assert.deepEqual(h('the memo is "five thousand"'), { fact: "event.memo", op: "eq", value: "five thousand" });
   assert.deepEqual(whenOf("Two things must be true. The payee is new. The amount is at least 5000 Taka. Hold it with no fraud reason and keep checking the rest."), { all: [NEW, { fact: "event.amount", op: "gte", value: 5000 }] });
 });
+
+test("weeks, months and years are days, a window of days is an age at most that", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const AGE = (op, value) => ({ fact: "event.customer.account_age_days", op, value });
+  assert.deepEqual(h("the account was opened in the last 7 days"), AGE("lte", 7));
+  assert.deepEqual(h("the account is less than a week old"), AGE("lt", 7));
+  assert.deepEqual(h("the account is less than 2 weeks old"), AGE("lt", 14));
+  assert.deepEqual(h("the account is newer than 30 days"), AGE("lt", 30));
+  assert.deepEqual(h("the customer has been with the bank for less than 1 year"), AGE("lt", 365));
+  assert.deepEqual(h("the customer was last active more than 6 months ago"), { fact: "event.customer.last_active_days", op: "gt", value: 180 });
+  assert.deepEqual(h("the customer first paid this payee in the last 2 days"), { fact: "counterparty.first_seen_days", op: "lte", value: 2 });
+  assert.deepEqual(h("the payee was first seen less than 3 days ago"), { fact: "counterparty.first_seen_days", op: "lt", value: 3 });
+  assert.deepEqual(h("the customer usually sends out less than 1000 Taka a month"), { fact: "event.customer.avg_monthly_out", op: "lt", value: 1000 });
+});
