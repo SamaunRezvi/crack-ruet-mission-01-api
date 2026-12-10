@@ -256,7 +256,11 @@ function protect(s) {
     .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:earlier|before)\b(?! this)/gi, "$1 OR_LESS")
     .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:below|under|fewer)\b/gi, "$1 OR_LESS")
     .replace(/\bbetween (-?\d+)(?: Taka| minutes?| days?| hours?)? and (-?\d+)\b/gi, "BETWEEN_$1_$2")
-    .replace(/\bmissing or null\b/gi, "MISSINGNULL");
+    .replace(/\b(?:missing or null|null or missing)\b/gi, "MISSINGNULL")
+    // "is missing", "is null", "has no value" say the same thing; "is not missing" is its opposite
+    .replace(/\b(is|are|was|were) not (?:missing|null|MISSINGNULL)\b/gi, "$1 PRESENTVAL")
+    .replace(/\b(is|are|was|were|has been) (?:missing|null|absent|unknown|blank|not (?:set|given|provided|recorded|present|available|known))\b/gi, "$1 MISSINGNULL")
+    .replace(/\b(?:has|have|had) no value\b/gi, "is MISSINGNULL");
 }
 
 const PURE_WINDOW = /^(?:in|during|within) the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?$/i;
@@ -526,6 +530,9 @@ function findComparison(text, ctx) {
       subject: text.slice(0, listM.index) + " " + text.slice(listM.index + listM[0].length),
     };
   }
+  if (/\bPRESENTVAL\b/.test(text)) {
+    return { op: "is_missing", value: null, negate: true, subject: text.replace(/\b(?:is|are|was|were)?\s*PRESENTVAL\b/i, " ") };
+  }
   if (/\bMISSINGNULL\b/.test(text)) {
     return { op: "is_missing", value: null, subject: text.replace(/\b(?:is|are|was|were)?\s*MISSINGNULL\b/i, " ") };
   }
@@ -566,7 +573,7 @@ function markFilters(s) {
 
 const TIMES_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twice: 2, double: 2, triple: 3, thrice: 3 };
 const TIMES_RE =
-  /\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten) times|(twice|double|triple|thrice))(?: the| their| his| her| its| this)?(?: customer's| account's)?(?: usual| normal)? (?:monthly average|average monthly)(?: outgoing| spend(?:ing)?| out)?\b/i;
+  /\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten) times|(twice|double|triple|thrice))(?: the| their| his| her| its| this)?(?: customer's| account's)?(?: usual| normal| typical)?(?: average)? (?:monthly (?:average|outflow|outgoing|out|spend(?:ing)?)|average monthly)(?: outgoing| outflow| spend(?:ing)?| out| amount)?\b/i;
 
 // A fragment merged onto the clause before it is a second comparison on the
 // same subject when both sides compare something.

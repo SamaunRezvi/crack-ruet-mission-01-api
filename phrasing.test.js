@@ -280,3 +280,14 @@ test("the kind as the subject, a one-value contains, and a payee's different cus
   assert.deepEqual(h("the payee account has received money from 5 or more different customers in the last 60 minutes"), { fact: "f.payers_60m", op: "gte", value: 5 });
   assert.deepEqual(h('the cash-out was made in "Dhaka"').fact, "event.geo");
 });
+
+test("missing said plainly, N times a monthly outflow, and no payment for N minutes", () => {
+  const h = (c) => whenOf(`Hold it for the analysts with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("the memo is missing"), { fact: "event.memo", op: "is_missing", value: null });
+  assert.deepEqual(h("the memo is null"), { fact: "event.memo", op: "is_missing", value: null });
+  assert.deepEqual(h("the memo is not missing"), { not: { fact: "event.memo", op: "is_missing", value: null } });
+  assert.deepEqual(h("the customer's age band is not known"), { fact: "event.customer.age_band", op: "is_missing", value: null });
+  assert.deepEqual(h("the amount is 5 times the customer's usual monthly outflow or more"), { fact: "txn.amount_pct_of_monthly_avg", op: "gte", value: 500 });
+  assert.deepEqual(h("the account has had no outgoing payment for at least 10000 minutes"), { fact: "f.mins_since_out", op: "gte", value: 10000 });
+  assert.deepEqual(h("the customer has not logged in for more than 30 minutes"), { fact: "f.mins_since_login", op: "gt", value: 30 });
+});

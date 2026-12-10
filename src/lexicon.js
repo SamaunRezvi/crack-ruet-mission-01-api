@@ -50,7 +50,9 @@ function inferFeature(env) {
   let kind = null;
   const minsSince =
     (/\bminutes?\b/.test(env.full) && /\b(?:ago|since|passed|elapsed)\b/.test(env.full)) ||
-    /\btime since\b|\bhow long\b/.test(env.full);
+    /\btime since\b|\bhow long\b/.test(env.full) ||
+    // "has had no outgoing payment for at least 10000 minutes"
+    /\b(?:no|not|never|without|hasn't|haven't|hadn't)\b.*\bfor (?:(?:at least|more than|over|longer than|no less than|at most|less than|no more than) )?\d+(?: OR_MORE| OR_LESS)? minutes?\b/.test(env.full);
   if (minsSince && (!/\bnumber of\b|\bhow many\b/.test(s) || /\b(?:number of|how many) (?:full |whole )?minutes\b/.test(s))) kind = "since";
   else if (/\b(?:total|sum|combined|altogether|add up|adds up)\b/.test(s)) kind = "sum";
   else if (/\b(?:largest|biggest|highest|maximum|greatest|max)\b/.test(s)) kind = "max";
