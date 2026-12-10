@@ -182,3 +182,16 @@ test("a kind with its amount said in a relative clause", () => {
   assert.deepEqual(whenOf("Hold it as mule activity when it's a transfer whose amount is at least 50000 Taka, and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gte", value: 50000 }] });
   assert.deepEqual(whenOf("Hold it as mule activity when it's an MFS cash-out with an amount of more than 20000 Taka, and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "MFS_CASHOUT" }, { fact: "event.amount", op: "gt", value: 20000 }] });
 });
+
+test("hold used as a verb in a group header is not the decision", () => {
+  const rule = (text) => compileRule({ id: "R", priority: 1, enabled: true, text });
+  let r = rule("All of these must hold: the rail is RTGS, the payee is new. Decline it as mule activity and keep checking the rest.");
+  assert.equal(r.then.decision, "DECLINE");
+  assert.deepEqual(r.when, { all: [RTGS, NEW] });
+  r = rule("When both of these hold, the rail is RTGS and the payee is new, approve it with no fraud reason and don't check any further rules.");
+  assert.equal(r.then.decision, "APPROVE");
+  assert.deepEqual(r.when, { all: [RTGS, NEW] });
+  r = rule("If any one of these holds, the rail is RTGS or the payee is new, hold it as mule activity and keep checking the rest.");
+  assert.equal(r.then.decision, "HOLD");
+  assert.deepEqual(r.when, { any: [RTGS, NEW] });
+});

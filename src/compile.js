@@ -82,6 +82,11 @@ function prepare(raw) {
   s = s.replace(EXCLUDE_RE, " ").replace(INCLUDE_AFTER_RE, " including this one ").replace(INCLUDE_BEFORE_RE, " including this one ");
   // "must also be new" says the same as "is new"
   s = s.replace(/\b(?:must|should|has to|have to|needs? to)(?: also)? be\b/gi, "is");
+  // "both of these hold, A and B" is a group header ended by a comma
+  s = s.replace(/\b(both|either|all|each|any one|at least one) of (?:these|the following|them)(?: things| conditions)? (?:must |need to |should )?(?:hold|holds|are true|is true|apply|applies|are met|is met)\s*[,:]\s*/gi, (_, w) => {
+    const k = w.toLowerCase();
+    return k === "both" ? "both " : k === "either" ? "either " : k === "all" || k === "each" ? "all of these: " : "any one of these: ";
+  });
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   // Every way of saying a window becomes "in the N minutes".
@@ -120,9 +125,13 @@ const FREEZE_RE = /(?:\band\s+)?\bfreeze (?:the|that|this) account\b/i;
 // Words that only lead into the decision ("you should hold it").
 const DECISION_LEAD = String.raw`(?:\b(?:the desk wants you to|the desk asks you to|you should|you must|you need to|you have to|we should|we will|we|please|go ahead and|just|simply)\s+)?`;
 const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?`, "i");
-const DECISION_BARE_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\b(?:\s+for the analysts)?`, "i");
+// A bare "hold" in "all of these must hold:" is grammar, not the decision.
+const DECISION_BARE_RE = new RegExp(
+  String.raw`${DECISION_LEAD}(?<!\b(?:these|those|them|following|must|both|all|which|that|things|conditions|they|also|still|each) )\b(approve|hold|decline)\b(?!\s*[:,]?\s*(?:true|together)\b)(?!\s*:)(?:\s+for the analysts)?`,
+  "i"
+);
 
-function extractOutcome(sentence) {
+function extractOutcome(sentence, allowBare = true) {
   const out = { decision: null, reason: null, freeze: false, stop: null };
   let s = sentence;
   const cut = (re, fn) => {
@@ -139,7 +148,7 @@ function extractOutcome(sentence) {
     if (cut(re, () => (out.reason = reason))) break;
   }
   if (out.reason === null) cut(REASON_CODE_RE, (m) => (out.reason = m[1]));
-  if (!cut(DECISION_RE, (m) => (out.decision = m[1].toUpperCase()))) {
+  if (!cut(DECISION_RE, (m) => (out.decision = m[1].toUpperCase())) && allowBare) {
     cut(DECISION_BARE_RE, (m) => (out.decision = m[1].toUpperCase()));
   }
   return { out, rest: s };
@@ -158,8 +167,10 @@ function splitSentences(text) {
 function splitRule(text) {
   const outcome = { decision: null, reason: null, freeze: false, stop: null };
   const parts = [];
+  // When the decision is said in full somewhere ("decline it"), a bare verb elsewhere is not one.
+  const allowBare = !DECISION_RE.test(text);
   for (const sentence of splitSentences(text)) {
-    const { out, rest } = extractOutcome(sentence);
+    const { out, rest } = extractOutcome(sentence, allowBare);
     for (const key of ["decision", "reason", "stop"]) {
       if (out[key] !== null && outcome[key] === null) outcome[key] = out[key];
     }
