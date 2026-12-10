@@ -249,3 +249,7 @@ test("a restatement after meaning replaces the vaguer words before it", () => {
     { fact: "event.customer.last_active_days", op: "gte", value: 180 }
   );
 });
+
+test("so long as after a clause keeps that clause", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when the rail is RTGS, so long as the payee is new, and keep checking the rest."), { all: [RTGS, NEW] });
+});

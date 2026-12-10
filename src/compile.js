@@ -436,7 +436,7 @@ function parseGroup(s, ctx) {
   const split = splitTop(s);
   // "dormant, meaning they were last active 180 days ago": the restatement is the clause.
   for (let i = 0; i + 1 < split.items.length; i++) {
-    const m = /^(?:meaning|that is|i\.e\.|in other words|which means|so)\b[\s,]*(?:that\s+)?/i.exec(split.items[i + 1]);
+    const m = /^(?:meaning|that is|i\.e\.|in other words|which means)\b[\s,]*(?:that\s+)?/i.exec(split.items[i + 1]);
     if (m && !FILLER_FRAGMENT.test(split.items[i + 1])) {
       split.items[i + 1] = split.items[i + 1].slice(m[0].length);
       split.items.splice(i, 1);
