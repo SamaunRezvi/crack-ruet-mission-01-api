@@ -70,6 +70,10 @@ const CASES = [
   ["the payee's account is \"X-771\"", "event.counterparty.account_id", "eq", "X-771"],
   ["the merchant's country is something other than \"BD\"", "event.merchant.country", "neq", "BD"],
   ["the card was used at a point of sale", "event.entry_mode", "eq", "POS"],
+  ["the transfer rail is one of these: RTGS, NPSB", "event.rail", "in", ["RTGS", "NPSB"]],
+  ["the customer's segment is none of these: STUDENT, ELDERLY", "event.customer.segment", "not_in", ["STUDENT", "ELDERLY"]],
+  ["the customer's age band is one of these: 18-25, 60+", "event.customer.age_band", "in", ["18-25", "60+"]],
+  ["the amount is one of these: 100, 200 or 300", "event.amount", "in", [100, 200, 300]],
 ];
 
 for (const [clause, fact, op, value] of CASES) {

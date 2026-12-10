@@ -7,7 +7,9 @@ const NEVER = { fact: "unknown.never", op: "eq", value: 0 };
 
 // ---------- text preparation ----------
 
-const ITEM = String.raw`(?:Q\d+Q|-?\d+|true|false|null)`;
+// Published enum values may be said as plain words inside a list.
+const ENUM_WORDS = String.raw`(?:18-25|26-35|36-45|46-59|60\+|NPSB|BEFTN|RTGS|INTERNAL|ONLINE|POS|ELDERLY|STUDENT|SALARIED|BUSINESS|EXPAT_FAMILY|GENERAL|FRAUD|LEGIT)(?![\w+-])`;
+const ITEM = String.raw`(?:Q\d+Q|${ENUM_WORDS}|-?\d+(?![\w-])|true|false|null)`;
 const SEP = String.raw`(?:\s*,\s*and|\s*,\s*or|\s*,|\s+and|\s+or)\s*`;
 const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of|(?:by|via|through|using|with|in|from|at|to) (?:one of|none of))(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
 const LIST_RE = new RegExp(String.raw`\b${LIST_OPS}(${ITEM}(?:${SEP}${ITEM})*)`, "gi");
@@ -289,6 +291,7 @@ function tokenValue(token, ctx) {
   if (/^true$/i.test(t)) return true;
   if (/^false$/i.test(t)) return false;
   if (/^null$/i.test(t)) return null;
+  if (new RegExp(`^${ENUM_WORDS}$`, "i").test(t)) return /^\d/.test(t) ? t : t.toUpperCase();
   return undefined;
 }
 
