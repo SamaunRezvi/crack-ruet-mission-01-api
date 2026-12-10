@@ -25,8 +25,8 @@ const KIND_OR_RE = new RegExp(String.raw`\b(${KIND})\s+(?:or|and)\s+(?=${KIND})`
 
 function prepare(raw) {
   let s = String(raw).normalize("NFC");
-  s = s.replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'");
-  s = s.replace(/[–—]/g, "-");
+  s = s.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  s = s.replace(/[\u2013\u2014]/g, "-");
   const quotes = [];
   // Quoted strings become placeholders so their words never read as grammar.
   s = s.replace(/"([^"]*)"/g, (_, body) => {
