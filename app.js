@@ -13,6 +13,10 @@ function createServer() {
   return http.createServer((req, res) => {
     const path = new URL(req.url, "http://localhost").pathname;
 
+    if (req.method === "GET" && path === "/") {
+      return send(res, 200, { service: "ruet-mission-01-api", status: "ok" });
+    }
+
     if (req.method === "GET" && path === "/health") {
       return send(res, 200, { status: "ok" });
     }

@@ -19,6 +19,15 @@ test("GET /health returns 200 and ok status", async () => {
   assert.deepStrictEqual(await res.json(), { status: "ok" });
 });
 
+test("GET / returns 200 and service name", async () => {
+  const res = await fetch(`${base}/`);
+  assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(await res.json(), {
+    service: "ruet-mission-01-api",
+    status: "ok",
+  });
+});
+
 test("unknown route returns 404 json", async () => {
   const res = await fetch(`${base}/nope`);
   assert.strictEqual(res.status, 404);
