@@ -84,6 +84,55 @@ sequenceDiagram
     end
 ```
 
+## Decision Pipeline
+
+```mermaid
+flowchart TD
+    A[Valid event in seq order] --> B{Money in?}
+    B -- yes --> C[Credit the amount, APPROVE]
+    B -- no --> D{Account frozen?}
+    D -- yes --> E[DECLINE, ACCOUNT_FROZEN]
+    D -- no --> F{Enough balance?}
+    F -- no --> G[DECLINE, INSUFFICIENT_FUNDS]
+    F -- yes --> H[Evaluate the live rules]
+    H --> I{HOLD and hour capacity used up?}
+    I -- yes --> J[APPROVE, HOLD_CAPACITY_EXCEEDED]
+    I -- no --> K[Keep the rule decision]
+    J --> L[Freeze if a matched DECLINE rule says so]
+    K --> L
+    L --> M[Apply the money effect, store the response]
+```
+
+## Rule Compiler
+
+The risk desk sends every rule as spoken English. A small hand written compiler in `src/compile.js` and `src/lexicon.js` turns each text into an exact rule before the next event is processed. It uses no model and no network call, so the same text always gives the same rule.
+
+| Spoken part | Compiled to |
+|---|---|
+| "decline it", "hold it for the analysts", "approve it" | the decision |
+| "as an account takeover", "with no fraud reason" | the reason code |
+| "and freeze the account" | the freeze flag |
+| "don't check any further rules", "keep checking the rest" | the stop flag |
+| "both ... and ...", "either ... or ...", "all of these: ...", "it is not the case that ..." | `all`, `any` and `not` groups |
+| "50000 Taka or more", "no more than 3", "is one of ...", "contains any of these, ignoring case" | the comparison operator and value |
+| "in the 10 minutes before this one", "including this one" | the window and the feature of the keyword table |
+
+Anything the keyword table does not define reads a missing fact, so such a clause is false and never guessed.
+
+## Project Layout
+
+| Path | Purpose |
+|---|---|
+| `app.js`, `index.js` | HTTP server, routing, security headers, graceful shutdown |
+| `src/decide.js` | Request handling, ordered queue per night, duplicates, lost events |
+| `src/validate.js` | Field checks and the documented error codes |
+| `src/session.js` | Ledger, holds, freezes, verdicts and the decision pipeline |
+| `src/features.js` | History features of the keyword table |
+| `src/evaluate.js` | Built-in facts, operators and rule evaluation |
+| `src/compile.js`, `src/lexicon.js` | Spoken rules to exact rules |
+| `*.test.js`, `test/fixtures` | Tests and the practice night |
+| `scripts/replay.js` | Replays the practice night against any base URL |
+
 ## API Reference
 
 | Endpoint | Notes |
@@ -117,7 +166,10 @@ The server listens on `PORT` (default 3000).
 
 ```bash
 npm test
+node scripts/replay.js http://localhost:3000
 ```
+
+`npm test` runs the rule phrasing, ledger, ordering and HTTP tests. The replay script sends the practice night to a running server and compares every answer with the expected one.
 
 ### Environment Variables
 
