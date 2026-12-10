@@ -60,7 +60,7 @@ function inferFeature(env) {
   if (minsSince && (!/\bnumber of\b|\bhow many\b/.test(s) || /\b(?:number of|how many) (?:full |whole )?minutes\b/.test(s))) kind = "since";
   else if (/\b(?:total|sum|combined|altogether|add up|adds up)\b/.test(s)) kind = "sum";
   else if (/\b(?:largest|biggest|highest|maximum|greatest|max)\b/.test(s)) kind = "max";
-  else if (/\b(?:different|distinct|unique|separate)\b/.test(s)) kind = "distinct";
+  else if (/\b(?:different|distinct|unique|separate)\b/.test(s) || (/\bagents\b/.test(s) && !/\bnumber of\b/.test(s))) kind = "distinct";
   // money compared in Taka is a sum, unless the clause counts something
   else if ((/\b(?:money|amounts?|worth)\b/.test(s) || /\d+ taka\b/.test(env.full)) && !/\b(?:number of|how many|count|times)\b/.test(s)) kind = "sum";
   else if (/\bnumber of\b|\bhow many\b|\bcount\b|\btimes\b|\b(?:payments?|transfers?|cash-?outs?|logins?|bills?|transactions?|charges?)\b/.test(s)) kind = "count";

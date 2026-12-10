@@ -578,3 +578,9 @@ test("present, set and has a value are the opposite of missing", () => {
   assert.deepEqual(h("the memo is not empty"), { not: MISSING });
   assert.deepEqual(h("the memo is not present"), MISSING);
 });
+
+test("agents counted without the word different are still distinct agents", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("the account has used more than 2 agents in the last 90 minutes"), { fact: "f.agents_90m", op: "gt", value: 2 });
+  assert.deepEqual(h("the account cashed out 3 or more times in the last 10 minutes"), { fact: "f.cashouts_10m", op: "gte", value: 3 });
+});
