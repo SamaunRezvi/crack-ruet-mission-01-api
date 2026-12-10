@@ -252,8 +252,16 @@ add((env) => {
   return null;
 });
 
-// features
-add((env) => featureLeaf(env));
+// features. A windowed or counted clause the table does not define reads a
+// missing fact, it must never fall through to a plain event field.
+add((env) => {
+  const found = featureLeaf(env);
+  if (found) return found;
+  const featureish =
+    env.window !== null || /\b(?:number of|how many|total amount of|sum of|largest|biggest|highest|different|distinct)\b/.test(env.subject);
+  if (!featureish) return null;
+  return leaf("unknown.feature", env.op || "eq", env.value === undefined ? null : env.value);
+});
 
 // event fields
 const FIELD_RULES = [
