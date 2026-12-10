@@ -136,6 +136,10 @@ function prepare(raw) {
   s = s.replace(/\breceiving account\b/gi, "payee account");
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
+  // "30,000" and "1,00,000" are one number; "Tk 500", "BDT 500" and the taka sign name the unit first
+  s = s.replace(/\b(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})\b(?![.,]?\d)/g, (m) => m.replace(/,/g, ""));
+  s = s.replace(/(?:\b(?:Tk|BDT)\.?|৳)\s*(\d+(?:\.\d+)?)\b/gi, "$1 Taka");
+  s = s.replace(/\b(\d+(?:\.\d+)?) (?:Taka|Tk\.?|BDT) (?:Taka|Tk\.?|BDT)\b/gi, "$1 Taka");
   // Windows said in hours are minutes: "in the last hour", "over the past 2 hours", "2 hours ago"
   s = s.replace(/\b(in|during|over|within|across|throughout|for) the (last |past |previous )?(?:(\d+) hours?|(half an hour|half hour|half-hour)|hour)\b(?! of\b)(?!\s+\d)/gi, (m, p, l, n, half) => `${p} the ${l || ""}${n ? Number(n) * 60 : half ? 30 : 60} minutes`);
   s = s.replace(/\b(?:(\d+) hours?|(an|one) hour|(half an) hour)( ago| before| earlier| or (?:less|more))\b/gi, (m, n, one, half, tail) => `${n ? Number(n) * 60 : half ? 30 : 60} minutes${tail}`);
@@ -526,7 +530,7 @@ function parseUnit(s, ctx) {
 function tokenValue(token, ctx) {
   const t = token.trim().replace(/^the (?:number|string|boolean)\s+/i, "");
   if (/^Q\d+Q$/i.test(t)) return ctx.quotes[Number(t.slice(1, -1))];
-  if (/^-?\d+$/.test(t)) return Number(t);
+  if (/^-?\d+(?:\.\d+)?$/.test(t)) return Number(t);
   if (/^true$/i.test(t)) return true;
   if (/^false$/i.test(t)) return false;
   if (/^null$/i.test(t)) return null;
@@ -542,8 +546,8 @@ function stripWindow(s) {
   return { text: s.slice(0, m.index) + " " + s.slice(m.index + m[0].length), window: Number(m[1]) };
 }
 
-const VAL = String.raw`(?:the (?:number|string) )?(-?\d+|Q\d+Q|true|false|null)(?![\w+-])`;
-const NUM = String.raw`(-?\d+)`;
+const VAL = String.raw`(?:the (?:number|string) )?(-?\d+(?:\.\d+)?|Q\d+Q|true|false|null)(?![\w+-])`;
+const NUM = String.raw`(-?\d+(?:\.\d+)?)`;
 const UNIT = String.raw`(?:\s+(?:taka|minutes?|days?|times?|hours?|percent|%))?(?:\s+old)?`;
 const COMPARATORS = [
   [new RegExp(String.raw`\bis not equal to ${VAL}`, "i"), "neq"],

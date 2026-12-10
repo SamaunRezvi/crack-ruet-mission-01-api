@@ -390,3 +390,16 @@ test("a denied event in a window is the denial of the whole clause", () => {
   assert.deepEqual(h("the SIM was swapped in the last 60 minutes"), { fact: "f.mins_since_sim_swap", op: "lte", value: 60 });
   assert.deepEqual(h("it isn't a card payment"), { fact: "event.type", op: "neq", value: "CARD_TXN" });
 });
+
+test("numbers with separators, decimals, and the unit said first", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const AMT = (op, value) => ({ fact: "event.amount", op, value });
+  assert.deepEqual(h("the amount is at least 30,000 Taka"), AMT("gte", 30000));
+  assert.deepEqual(h("the amount is at least 1,00,000 Taka"), AMT("gte", 100000));
+  assert.deepEqual(h("the amount is at least 1,000,000 Taka"), AMT("gte", 1000000));
+  assert.deepEqual(h("the amount is at least Tk 30000"), AMT("gte", 30000));
+  assert.deepEqual(h("the amount is at least Tk. 30,000"), AMT("gte", 30000));
+  assert.deepEqual(h("the amount is at least BDT 30000"), AMT("gte", 30000));
+  assert.deepEqual(h("the amount is more than 30000.50 Taka"), AMT("gt", 30000.5));
+  assert.deepEqual(h("the hour is one of 10,20"), { fact: "txn.hour", op: "in", value: [10, 20] });
+});
