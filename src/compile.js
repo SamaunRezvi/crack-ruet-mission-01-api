@@ -209,6 +209,7 @@ function tidyCondition(s) {
     const kind = scope[1].replace(/s$/i, "").replace(/^cash-?out$/i, "MFS cash-out");
     t = `it's a ${kind} , and ${t.slice(scope[0].length)}`;
   }
+  t = t.replace(/^(?:(?:look|watch|check|keep an eye) (?:out )?for|here is what to look for|what to look for)(?: this| the following)?\s*:\s*/i, "");
   // "look for a transfer to a new payee where the amount is ..." is two clauses
   const look = /^(?:look|watch|check|keep an eye) (?:out )?for (.*?) (?:where|whose|in which|on which) (.*)$/i.exec(t);
   if (look) t = `${look[1]} , and ${look[2]}`;

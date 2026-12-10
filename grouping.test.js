@@ -44,9 +44,12 @@ function flatten(c) {
 }
 
 const OUTCOMES = [
-  (c) => `If ${c}, then decline it as an account takeover, freeze the account, and don't check any further rules.`,
-  (c) => `Hold it for the analysts as mule activity when ${c}. Keep checking the rest.`,
-  (c) => `Decline it as card testing and keep checking the rest if ${c}.`,
+  [(c) => `If ${c}, then decline it as an account takeover, freeze the account, and don't check any further rules.`, ["DECLINE", "ACCOUNT_TAKEOVER", true, true]],
+  [(c) => `Hold it for the analysts as mule activity when ${c}. Keep checking the rest.`, ["HOLD", "MULE_ACTIVITY", false, false]],
+  [(c) => `Decline it as card testing and keep checking the rest if ${c}.`, ["DECLINE", "CARD_TESTING", false, false]],
+  [(c) => `When ${c}, approve it with no fraud reason. Don't check any further rules.`, ["APPROVE", "NONE", false, true]],
+  [(c) => `Decline it as a social engineering scam. Freeze the account. Keep checking the rest. This applies when ${c}.`, ["DECLINE", "SOCIAL_ENGINEERING_SCAM", true, false]],
+  [(c) => `Look for this: ${c}. When you see it, hold it as a dormant reactivation and don't check any further rules.`, ["HOLD", "DORMANT_REACTIVATION", false, true]],
 ];
 
 for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -55,9 +58,11 @@ for (const seed of [1, 2, 3, 4, 5, 6]) {
     for (let i = 0; i < 150; i++) {
       const tree = generate(random, 3);
       if (tree.t === "leaf") continue;
-      const text = random.pick(OUTCOMES)(say(tree, true, random.rnd));
-      const got = compileRule({ id: "R", priority: 1, enabled: true, text }).when;
-      assert.deepEqual(flatten(got), flatten(expected(tree)), text);
+      const [form, outcome] = random.pick(OUTCOMES);
+      const text = form(say(tree, true, random.rnd));
+      const rule = compileRule({ id: "R", priority: 1, enabled: true, text });
+      assert.deepEqual(flatten(rule.when), flatten(expected(tree)), text);
+      assert.deepEqual([rule.then.decision, rule.then.reason, rule.then.freeze, rule.stop], outcome, text);
     }
   });
 }
