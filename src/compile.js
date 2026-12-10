@@ -237,6 +237,8 @@ const WINDOW_LEAD = /^in the (?:last |past |previous )?\d+ minutes?(?: before| l
 const WINDOW_END = /(?:^|\bthat |:\s*)in the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?$/i;
 // A fragment led by a window continues the clause before it only when what follows the window does.
 const isContinuation = (text) => {
+  // "no more than 60 minutes have passed since ..." names its own subject
+  if (/\b(?:since|passed|elapsed|gone by)\b/i.test(text)) return false;
   if (CONTINUATION.test(text)) return true;
   const m = WINDOW_LEAD.exec(text);
   if (!m) return false;
