@@ -195,3 +195,19 @@ test("hold used as a verb in a group header is not the decision", () => {
   assert.equal(r.then.decision, "HOLD");
   assert.deepEqual(r.when, { any: [RTGS, NEW] });
 });
+
+test("words around the outcome never become clauses", () => {
+  const rule = (text) => compileRule({ id: "R", priority: 1, enabled: true, text });
+  const cases = [
+    ["If the rail is RTGS, decline it as mule activity, also freeze the account, and do not check any further rules after this one.", "DECLINE", true, true],
+    ["If the rail is RTGS, decline it as mule activity and freeze the account; after that, don't check any further rules.", "DECLINE", true, true],
+    ["If the rail is RTGS, decline it as mule activity but keep checking the rest of the rules.", "DECLINE", false, false],
+    ["If the rail is RTGS, then keep checking the rest, but first decline it as mule activity.", "DECLINE", false, false],
+    ["Decline it as mule activity when the rail is RTGS; freeze the account too, and don't check any further rules.", "DECLINE", true, true],
+  ];
+  for (const [text, decision, freeze, stop] of cases) {
+    const r = rule(text);
+    assert.deepEqual(r.when, RTGS, text);
+    assert.deepEqual([r.then.decision, r.then.freeze, r.stop], [decision, freeze, stop], text);
+  }
+});

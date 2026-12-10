@@ -119,9 +119,9 @@ const REASON_PHRASES = [
 // The reason code itself, said directly ("with reason CARD_TESTING").
 const REASON_CODE_RE =
   /(?:\b(?:with|for|under)\s+)?(?:\bthe\s+)?(?:\b[Rr]eason(?:\s+code)?\s*:?\s*)?\b(ACCOUNT_TAKEOVER|MULE_ACTIVITY|SOCIAL_ENGINEERING_SCAM|CARD_TESTING|DORMANT_REACTIVATION|NONE)\b/;
-const STOP_RE = /(?:\band\s+)?\b(?:do not|don't|do n't|does not|doesn't) check any further rules\b/i;
-const CONTINUE_RE = /(?:\band\s+)?\b(?:keep|continue) checking (?:the rest|the other rules|the remaining rules|the rules)\b/i;
-const FREEZE_RE = /(?:\band\s+)?\bfreeze (?:the|that|this) account\b/i;
+const STOP_RE = /(?:\b(?:and|but|then|after that|afterwards)\s+)*\b(?:do not|don't|do n't|does not|doesn't) check any further rules\b(?: after (?:this|that)(?: one| rule)?| at all)?/i;
+const CONTINUE_RE = /(?:\b(?:and|but|then|still|after that|afterwards)\s+)*\b(?:keep|continue) checking (?:the rest|the other rules|the remaining rules|the rules)\b(?: of (?:the|them|the rules|the ruleset))?(?: rules| as well| too)?/i;
+const FREEZE_RE = /(?:\b(?:and|also|then|and also|as well as)\s+)*\bfreeze (?:the|that|this) account\b(?: too| as well| also)?/i;
 // Words that only lead into the decision ("you should hold it").
 const DECISION_LEAD = String.raw`(?:\b(?:the desk wants you to|the desk asks you to|you should|you must|you need to|you have to|we should|we will|we|please|go ahead and|just|simply)\s+)?`;
 const DECISION_RE = new RegExp(String.raw`${DECISION_LEAD}\b(approve|hold|decline)\s+(?:it|the (?:payment|transaction|transfer|event))\b(?:\s+for the analysts)?`, "i");
@@ -388,6 +388,9 @@ function parseExpr(s, ctx) {
   }
 }
 
+const FILLER_FRAGMENT =
+  /^(?:(?:also|too|then|but|first|after that|after this(?: one| rule)?|as well|of the rules|finally|now|so|and|or|please|in that case|in this case|if so|once that matches|when that happens|in which case|that is)\s*)+$/i;
+
 function parseGroup(s, ctx) {
   s = s.replace(/^[\s,.;:]+|[\s,.;:]+$/g, "");
   if (!s) return { all: [] };
@@ -411,7 +414,11 @@ function parseGroup(s, ctx) {
   }
 
   // Top level first: "either A or B, and C" is a group and then a clause.
-  const { items, joiners } = splitTop(s);
+  const split = splitTop(s);
+  // Words left over from the outcome ("also", "but first") are not clauses.
+  const keep = split.items.map((t) => !FILLER_FRAGMENT.test(t));
+  const items = split.items.filter((_, i) => keep[i]);
+  const joiners = split.joiners.filter((_, i) => keep[i]);
   if (items.length > 1) {
     const inner = joiners.slice(0, -1);
     const usesOr = inner.includes("or") && !inner.includes("and");
