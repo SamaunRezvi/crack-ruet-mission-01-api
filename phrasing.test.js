@@ -526,3 +526,10 @@ test("the decision said in the passive, and a rule that opens with the payment i
   assert.deepEqual(r("If the payee is new, the payment should be held for the analysts as mule activity, and keep checking the rest."), [NEW, "HOLD", false, false]);
   assert.deepEqual(r("When the amount is at least 70000 Taka, it must be held for the analysts with no fraud reason, and keep checking the rest."), [{ fact: "event.amount", op: "gte", value: 70000 }, "HOLD", false, false]);
 });
+
+test("a channel is the entry mode or the rail, whichever its values name", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("the channel is ONLINE or POS"), { fact: "event.entry_mode", op: "in", value: ["ONLINE", "POS"] });
+  assert.deepEqual(h("the channel is not ONLINE"), { fact: "event.entry_mode", op: "neq", value: "ONLINE" });
+  assert.deepEqual(h("the payment channel is one of NPSB, RTGS"), { fact: "event.rail", op: "in", value: ["NPSB", "RTGS"] });
+});

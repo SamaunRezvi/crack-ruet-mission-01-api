@@ -308,6 +308,15 @@ add((env) => {
   return leaf("unknown.feature", env.op || "eq", env.value === undefined ? null : env.value);
 });
 
+// "channel" is the entry mode or the rail, whichever its values name
+add((env) => {
+  if (!/\bchannels?\b/.test(env.subject) || !env.op) return null;
+  const vals = Array.isArray(env.value) ? env.value : [env.value];
+  if (vals.length && vals.every((v) => v === "ONLINE" || v === "POS")) return leaf("event.entry_mode", env.op, env.value);
+  if (vals.length && vals.every((v) => ["NPSB", "BEFTN", "RTGS", "INTERNAL"].includes(v))) return leaf("event.rail", env.op, env.value);
+  return null;
+});
+
 // event.success: "the login worked", "the login did not work"
 add((env) => {
   const s = env.subject;
