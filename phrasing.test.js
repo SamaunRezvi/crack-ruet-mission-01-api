@@ -98,6 +98,8 @@ const CASES = [
   ["the customer's segment is the number 1", "event.customer.segment", "eq", 1],
   ["the amount is one of these: 100, the string \"100\"", "event.amount", "in", [100, "100"]],
   ["the memo is one of these: \"rent\", null", "event.memo", "in", ["rent", null]],
+  ["the number of failed logins from this phone in the 30 minutes before this one is 2 or more", "f.dev_fail_30m", "gte", 2],
+  ["the number of failed logins the customer had in the 30 minutes before this one is 2 or more", "f.failed_logins_30m", "gte", 2],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],

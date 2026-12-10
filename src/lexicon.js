@@ -59,7 +59,7 @@ function inferFeature(env) {
 
   const key = /\bsame card\b|\bthe card\b|\bthis card\b|\bcard_id\b/.test(s)
     ? "card"
-    : /\bsame device\b|\bthe device\b|\bthis device\b|\bdevice_id\b/.test(s)
+    : /\bsame device\b|\bthe device\b|\bthis device\b|\bdevice_id\b|\b(?:same|this|the) (?:phone|handset)\b/.test(s)
       ? "device"
       : /\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s)
         ? "payee"
@@ -321,7 +321,7 @@ const FIELD_RULES = [
   [/\bpayee'?s? account\b|\baccount of the payee\b|\bpayee account\b/, "event.counterparty.account_id", "str"],
   [/\bsource country\b|\bremittance (?:came|comes) from\b|\bcountry the remittance\b/, "event.source_country", "str"],
   [/\bsalary (?:was )?paid by\b|\bsalary source\b|\bpaid the salary\b/, "event.source", "str"],
-  [/\bdevice\b/, "event.device_id", "str"],
+  [/\bdevice\b|\bphone\b|\bhandset\b/, "event.device_id", "str"],
   [/\b(?:city|district|geo|location|place|made in|made from|made at)\b|\b(?:event|transfer|cash-out|payment|login) (?:was|is) made\b/, "event.geo", "str"],
   [/\bcustomer id\b|\bcustomer is\b|\bcustomer's id\b|^(?:the )?customer$/, "event.customer.id", "str"],
   [/\baccount\b/, "event.account_id", "str"],
