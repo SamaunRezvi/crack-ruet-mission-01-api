@@ -906,6 +906,16 @@ function conditionOf(parts, ctx) {
 // desk would say, and parsing it would only cost CPU, so it never matches.
 const MAX_TEXT = 4000;
 
+// A label before the rule ("Rule 7:", "R-7 -", "3."), a quote around the whole text,
+// "(priority 5)" and "!" are not part of what the rule says.
+function tidyRuleText(text) {
+  let t = String(text).trim();
+  if (/^["“].*["”]$/s.test(t) && !/["“”]/.test(t.slice(1, -1))) t = t.slice(1, -1).trim();
+  t = t.replace(/^(?:rule\s+)?(?:#?\d{1,4}|[A-Z]{1,6}-[A-Za-z0-9_-]+|R\d+)\s*[:.)-]\s+(?=[A-Za-z])/i, "");
+  t = t.replace(/\s*\((?:priority|prio|p)\s*[:=]?\s*\d+\)/gi, "");
+  return t.replace(/!+(?=\s|$)/g, ".");
+}
+
 function compileRule(rule) {
   if (String(rule.text).length > MAX_TEXT) {
     return {
@@ -916,7 +926,7 @@ function compileRule(rule) {
       stop: false,
     };
   }
-  const { text, quotes, lists } = prepare(rule.text);
+  const { text, quotes, lists } = prepare(tidyRuleText(rule.text));
   const ctx = { quotes, lists };
   const { outcome, parts } = splitRule(text);
   const when = conditionOf(parts, ctx);

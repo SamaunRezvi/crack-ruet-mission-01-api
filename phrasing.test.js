@@ -596,3 +596,11 @@ test("a list of event kinds is one of those types", () => {
   assert.deepEqual(h('the kind of event is none of "BILL_PAY", "CARD_TXN"'), TYPE("not_in", ["BILL_PAY", "CARD_TXN"]));
   assert.deepEqual(h("it is a transfer, a cash-out, or a card payment and the amount is at least 5000 Taka"), { all: [TYPE("in", ["TRANSFER", "MFS_CASHOUT", "CARD_TXN"]), { fact: "event.amount", op: "gte", value: 5000 }] });
 });
+
+test("a label, a quote around the whole text, priority notes and ! are not part of the rule", () => {
+  const body = "Hold it as mule activity when the payee is new, and keep checking the rest.";
+  for (const t of [`Rule 7: ${body}`, `R-7 - ${body}`, `Rule R-ATO: ${body}`, `3. ${body}`, `"${body}"`, body.replace(/\.$/, "!"), body.replace(/\.$/, " (priority 5).")]) {
+    assert.deepEqual(whenOf(t), NEW, t);
+  }
+  assert.deepEqual(whenOf('Hold it as mule activity when the memo is "R-7: x", and keep checking the rest.'), { fact: "event.memo", op: "eq", value: "R-7: x" });
+});
