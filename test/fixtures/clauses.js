@@ -147,6 +147,11 @@ const CASES = [
   ["the total of the amounts of the customer's earlier transfers and logins in the 60 minutes before this one is more than 70000 Taka","f.cust_amt_60m","gt",70000],
   ["the number of failed logins she had in the 30 minutes before this one is 2 or more", "f.failed_logins_30m", "gte", 2],
   ["the number of failed logins the account holder had in the 30 minutes before this one is 2 or more", "f.failed_logins_30m", "gte", 2],
+  ["the receiver is new to this customer", "counterparty.is_new", "eq", true],
+  ["the person being paid has never been paid by this customer before", "counterparty.is_new", "eq", true],
+  ["the receiving account is \"X-1\"", "event.counterparty.account_id", "eq", "X-1"],
+  ["the receiver's bank is \"City Bank\"", "event.counterparty.bank", "eq", "City Bank"],
+  ["the recipient's name is \"Karim\"", "event.counterparty.name", "eq", "Karim"],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],

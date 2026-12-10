@@ -88,6 +88,9 @@ function prepare(raw) {
     const k = w.toLowerCase();
     return k === "both" ? "both " : k === "either" ? "either " : k === "all" || k === "each" ? "all of these: " : "any one of these: ";
   });
+  // Other words for the payee ("beneficiary" keeps its own meaning in the table)
+  s = s.replace(/\b(?:recipient|receiver|person being paid|party being paid|person receiving the money)('s)?\b/gi, "payee$1");
+  s = s.replace(/\breceiving account\b/gi, "payee account");
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   // Every way of saying a window becomes "in the N minutes".
