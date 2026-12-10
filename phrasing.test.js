@@ -216,3 +216,14 @@ test("a lead word in the middle of a sentence keeps the negation after it", () =
   assert.deepEqual(whenOf("If the rail is RTGS, decline it as mule activity, provided it is not the case that the amount is less than 100, and keep checking the rest."), { all: [RTGS, { not: SMALL }] });
   assert.deepEqual(whenOf("Decline it as mule activity when the rail is RTGS, but only if it is not the case that the payee is new. Keep checking the rest."), { all: [RTGS, { not: NEW }] });
 });
+
+test("a quoted value keeps every character exactly as said", () => {
+  const apostrophe = "Rahim" + String.fromCharCode(0x2019) + "s Store";
+  const dashed = "A" + String.fromCharCode(0x2013) + "B";
+  const decomposed = "Cafe" + String.fromCharCode(0x301);
+  for (const v of [apostrophe, dashed, decomposed]) {
+    assert.deepEqual(whenOf(`Hold it as mule activity when the payee's name is "${v}", and keep checking the rest.`), { fact: "event.counterparty.name", op: "eq", value: v });
+  }
+  const curly = String.fromCharCode(0x201c) + "Dhaka" + String.fromCharCode(0x201d);
+  assert.deepEqual(whenOf(`Hold it as mule activity when where this event was made is ${curly}, and keep checking the rest.`), { fact: "event.geo", op: "eq", value: "Dhaka" });
+});

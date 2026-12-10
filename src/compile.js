@@ -48,15 +48,16 @@ const KIND_SERIES_DASH_RE = new RegExp(String.raw`\s+-\s+${KIND_SERIES}\s+-(?=\s
 const KIND_SERIES_OF_RE = new RegExp(String.raw`(\b(?:number of|amount of|sum of|total of|of earlier|earlier)\s+)${KIND_SERIES}`, "gi");
 
 function prepare(raw) {
-  let s = String(raw).normalize("NFC");
-  s = s.replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019]/g, "'");
-  s = s.replace(/[\u2013\u2014]/g, "-");
+  // Only the delimiters are touched before the quoted values are taken out:
+  // a value is compared exactly, so its own characters stay as they were said.
+  let s = String(raw).replace(/[\u201C\u201D\u201E\u00AB\u00BB]/g, '"');
   const quotes = [];
   // Quoted strings become placeholders so their words never read as grammar.
   s = s.replace(/"([^"]*)"/g, (_, body) => {
     quotes.push(body);
     return ` Q${quotes.length - 1}Q `;
   });
+  s = s.normalize("NFC").replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-");
   // Single quotes count only around a whole value, so "customer's" stays a word.
   s = s.replace(/(^|[\s(:,])'([^'\n]{1,200}?)'(?=[\s,.;:)!?]|$)/g, (_, pre, body) => {
     quotes.push(body);
