@@ -57,7 +57,9 @@ function inferFeature(env) {
   else if (/\b(?:different|distinct|unique|separate)\b/.test(s)) kind = "distinct";
   else if (/\bnumber of\b|\bhow many\b|\bcount\b|\btimes\b|\b(?:payments?|transfers?|cash-?outs?|logins?|bills?|transactions?|charges?)\b/.test(s)) kind = "count";
 
-  const key = /\bsame card\b|\bthe card\b|\bthis card\b|\bcard_id\b/.test(s)
+  const key = /\baccount holder\b/.test(s)
+    ? "customer"
+    : /\bsame card\b|\bthe card\b|\bthis card\b|\bcard_id\b/.test(s)
     ? "card"
     : /\bsame device\b|\bthe device\b|\bthis device\b|\bdevice_id\b|\b(?:same|this|the) (?:phone|handset)\b/.test(s)
       ? "device"
@@ -65,7 +67,7 @@ function inferFeature(env) {
         ? "payee"
         : /\bsame account\b|\bthis account\b|\bthe account\b|\bthat account\b|\bfrom the account\b/.test(s)
           ? "account"
-          : /\bcustomer\b|\bthey\b|\btheir\b/.test(s)
+          : /\bcustomer\b|\bthey\b|\btheir\b|\bthem\b|\bhe\b|\bshe\b|\bhis\b|\bher\b|\bhim\b|\bperson\b|\baccount holder\b|\buser\b/.test(s)
             ? "customer"
             : null;
   return { kind, typeKey, key, win, inc, failed, okLogin, login, simSwap, pwReset, devChange, s, big: false, small: false, types };
@@ -168,6 +170,11 @@ function featureLeaf(env) {
   if (pool.length > 1 && f.key) {
     const byKey = pool.filter(([, spec]) => spec.key === f.key);
     if (byKey.length) pool = byKey;
+  }
+  // With no key said, the clause is about the customer rather than a device.
+  if (pool.length > 1 && !f.key) {
+    const byCustomer = pool.filter(([, spec]) => spec.key === "customer");
+    if (byCustomer.length) pool = byCustomer;
   }
   // inclusive features exist only as a named pair, prefer the exact flag
   const exact = pool.filter(([, spec]) => !!spec.include === f.inc);
