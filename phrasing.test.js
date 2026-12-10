@@ -314,3 +314,18 @@ test("a sentence that only names the kind limits the whole rule", () => {
   assert.deepEqual(whenOf("This rule is only about cash-outs. Hold it as mule activity when the amount is more than 5000 Taka, and keep checking the rest."), { all: [AMT, { fact: "event.type", op: "eq", value: "MFS_CASHOUT" }] });
   assert.deepEqual(whenOf("Look at transfers only. Any one of these is enough. The amount is more than 5000 Taka. The payee is new. Hold it as mule activity and keep checking the rest."), { all: [TR, { any: [AMT, NEW] }] });
 });
+
+test("values joined by or and nor are a list, none of these denies them all", () => {
+  const h = (c) => whenOf(`Hold it for the analysts with no fraud reason when ${c}, and keep checking the rest.`);
+  const GEO = (op) => ({ fact: "event.geo", op, value: ["Dhaka", "Chittagong"] });
+  assert.deepEqual(h('the city is "Dhaka" or "Chittagong"'), GEO("in"));
+  assert.deepEqual(h('the city is either "Dhaka" or "Chittagong"'), GEO("in"));
+  assert.deepEqual(h('the city is neither "Dhaka" nor "Chittagong"'), GEO("not_in"));
+  assert.deepEqual(h('the city is not "Dhaka" and not "Chittagong"'), GEO("not_in"));
+  assert.deepEqual(h('the memo mentions "gift" or "prize" or "lottery"'), { fact: "event.memo", op: "contains_any", value: ["gift", "prize", "lottery"] });
+  assert.deepEqual(h("the customer's age band is 18-25 or 26-35"), { fact: "event.customer.age_band", op: "in", value: ["18-25", "26-35"] });
+  const NOT_ANY = { not: { any: [NEW, { fact: "event.amount", op: "gt", value: 5000 }] } };
+  assert.deepEqual(h("none of these hold: the payee is new, the amount is more than 5000 Taka"), NOT_ANY);
+  assert.deepEqual(h("neither the payee is new nor the amount is more than 5000 Taka"), NOT_ANY);
+  assert.deepEqual(h('the city is "Dhaka" or the payee is new'), { any: [{ fact: "event.geo", op: "eq", value: "Dhaka" }, NEW] });
+});

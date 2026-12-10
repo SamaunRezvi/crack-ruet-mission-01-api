@@ -17,6 +17,24 @@ const EMPTY_LIST_RE = new RegExp(
   String.raw`\b${LIST_OPS}an empty list(?: of values)?(?:\s*,?\s*which is (?:never|always) true)?`,
   "gi"
 );
+// Values joined by "or" or "nor" are a list said loosely: give them the list words.
+const VITEM = String.raw`(?:Q\d+Q|${ENUM_WORDS})`;
+const VRUN = String.raw`(${VITEM}(?:\s*,\s*${VITEM})*)\s*,?`;
+const IMPLIED = [
+  [new RegExp(String.raw`\b(?:is|are|was|were) neither ${VRUN} nor (${VITEM})`, "g"), "is none of $1, $2"],
+  [new RegExp(String.raw`\b(?:is|are|was|were) not (${VITEM})((?:\s*,\s*(?:and )?not ${VITEM})*)\s*,? (?:and not|nor) (${VITEM})`, "g"), (m, a, mid, b) => `is none of ${[a, ...mid.split(/\s*,\s*(?:and )?not\s*/).filter(Boolean), b].join(", ")}`],
+  [new RegExp(String.raw`\b(?:is|are|was|were|equals) (?:either )?${VRUN} or (${VITEM})`, "g"), "is one of $1, $2"],
+  [new RegExp(String.raw`\b(?:contains|includes|mentions)(?: the (?:word|words|text|phrase))? (?:either )?${VRUN} or (${VITEM})`, "g"), "contains any of $1, $2"],
+  [new RegExp(String.raw`\b(by|via|through|using) (?:either )?${VRUN} or (${VITEM})`, "g"), "$1 one of $2, $3"],
+];
+function impliedLists(s) {
+  for (const [re, to] of IMPLIED) s = s.replace(re, to);
+  // "none of these hold: A, B" and "neither A nor B" deny every one of them
+  s = s.replace(/(?<!\b(?:is|are|was|were|by|via|through|using|with|in|from|at|to|of) )\b(?:none|neither) of (?:these|the following|them|those)(?: things| conditions| two)?(?: (?:holds?|is true|are true|applies|apply|is the case))?\s*[:,]\s*/gi, "it is not the case that any one of these: ");
+  s = s.replace(/\bneither (?!of\b)([^.;]+?)\bnor\b/gi, "it is not the case that either $1or");
+  return s;
+}
+
 const LINK_RE = new RegExp(
   String.raw`,?\s*(?:and\s+)?(?:on top of (?:both of |all of |each of )?(?:those|these|that|them|this)|in addition to (?:both of |all of )?(?:those|these|that|them)|in addition|additionally|as well as (?:both of )?(?:those|these|that))\b,?\s*`,
   "gi"
@@ -72,6 +90,7 @@ function prepare(raw) {
     if (/^is /.test(w)) return w;
     return / none of$/.test(w) ? "is none of" : "is one of";
   };
+  s = impliedLists(s);
   s = s.replace(LIST_RE, (_, word, body) => {
     lists.push(body.match(new RegExp(ITEM, "gi")));
     return ` ${listWord(word)} L${lists.length - 1}L `;
