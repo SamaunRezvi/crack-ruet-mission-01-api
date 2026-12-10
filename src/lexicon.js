@@ -291,13 +291,13 @@ add((env) => {
 
 // event fields
 const FIELD_RULES = [
-  [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b/, "event.customer.avg_monthly_out", "num"],
-  [/\bamount\b|\bworth\b|\bsum of money\b/, "event.amount", "num"],
+  [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b|\b(?:usually|normally|typically) (?:sends?|spends?|pays?) out\b.*\b(?:a|per|each) month\b/, "event.customer.avg_monthly_out", "num"],
+  [/\bamount\b|\bworth\b|\bsum of money\b|\b(?:money|sum|cash) (?:being |that is |that was )?(?:sent|moved|paid|taken out|transferred|cashed out|spent)\b|\bsum being moved\b/, "event.amount", "num"],
   [/\bsegment\b|\b(?:student|salaried|business|elderly|expat family|general) (?:customer|customers|account|accounts|segment)\b/, "event.customer.segment", "enum:segment"],
   [/\bage band\b|\baged?\b/, "event.customer.age_band", "enum:age"],
-  [/\baccount (?:is|was)? ?\d+ days old\b|\baccount age\b|\bdays since the (?:customer's )?account was opened\b|\baccount was opened\b|\baccount has existed\b/, "event.customer.account_age_days", "num"],
+  [/\b(?:been|banked) with the bank for\b|\bcustomer of the bank for\b|\baccount (?:is|was)? ?\d+ days old\b|\baccount age\b|\bdays since the (?:customer's )?account was opened\b|\baccount was opened\b|\baccount has existed\b/, "event.customer.account_age_days", "num"],
   [/\blast active\b|\binactive\b|\bdormant for\b|\bdays since the customer was last active\b|\bwas last active\b/, "event.customer.last_active_days", "num"],
-  [/\bhome (?:city|district|geo|location)\b|\busual (?:city|district)\b|\bregistered (?:city|district)\b/, "event.customer.home_geo", "str"],
+  [/\bhome (?:city|district|geo|location|town)\b|\busual (?:city|district|town)\b|\bregistered (?:city|district)\b/, "event.customer.home_geo", "str"],
   [/\bagent\b/, "event.agent_id", "str"],
   [/\baccount saved as (?:a )?payee\b|\bsaved payee'?s? account\b|\bbeneficiary'?s? account\b|\baccount (?:that was )?(?:saved|added) as (?:a )?beneficiary\b/, "event.beneficiary.account_id", "str"],
   [/\bsaved payee'?s? bank\b|\bbeneficiary'?s? bank\b/, "event.beneficiary.bank", "str"],

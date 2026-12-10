@@ -72,6 +72,8 @@ function prepare(raw) {
   });
   // Asides on whether this event counts become one plain phrase, without commas.
   s = s.replace(EXCLUDE_RE, " ").replace(INCLUDE_AFTER_RE, " including this one ").replace(INCLUDE_BEFORE_RE, " including this one ");
+  // "city or district" is one noun of the table, not two clauses
+  s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   // Every way of saying a window becomes "in the N minutes".
   s = s.replace(/\b(?:in|during|over|within|across|throughout|for) the ((?:last |past |previous )?\d+)[ -]minutes?(?: window| period| span| stretch)?\b/gi, "in the $1 minutes");
   s = s.replace(LINK_RE, " , and ");

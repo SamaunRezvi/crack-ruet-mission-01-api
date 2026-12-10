@@ -100,6 +100,11 @@ const CASES = [
   ["the memo is one of these: \"rent\", null", "event.memo", "in", ["rent", null]],
   ["the number of failed logins from this phone in the 30 minutes before this one is 2 or more", "f.dev_fail_30m", "gte", 2],
   ["the number of failed logins the customer had in the 30 minutes before this one is 2 or more", "f.failed_logins_30m", "gte", 2],
+  ["the customer's usual city or district is \"Dhaka\"", "event.customer.home_geo", "eq", "Dhaka"],
+  ["the sum being moved is 5000 Taka or more", "event.amount", "gte", 5000],
+  ["the money sent is more than 5000 Taka", "event.amount", "gt", 5000],
+  ["the customer has been with the bank for less than 30 days", "event.customer.account_age_days", "lt", 30],
+  ["the customer usually sends out less than 1000 Taka a month", "event.customer.avg_monthly_out", "lt", 1000],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],
