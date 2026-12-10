@@ -126,3 +126,25 @@ test("reads a kind said together with its amount", () => {
   const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when it is a transfer of more than 30000 Taka, and keep checking the rest." });
   assert.deepEqual(rule.when, { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gt", value: 30000 }] });
 });
+
+const whenOf = (text) => compileRule({ id: "R", priority: 1, enabled: true, text }).when;
+const NEW = { fact: "counterparty.is_new", op: "eq", value: true };
+const RTGS = { fact: "event.rail", op: "eq", value: "RTGS" };
+const SMALL = { fact: "event.amount", op: "lt", value: 100 };
+
+test("keeps a group that comes before another clause", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when either the rail is RTGS or the amount is less than 100, and the payee is new, and keep checking the rest."), { all: [{ any: [RTGS, SMALL] }, NEW] });
+  assert.deepEqual(whenOf("Hold it as mule activity when both the rail is RTGS and the amount is less than 100, or the payee is new, and keep checking the rest."), { any: [{ all: [RTGS, SMALL] }, NEW] });
+});
+
+test("keeps a clause that comes before a group header", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when the payee is new and any one of these is true: the rail is RTGS, the amount is less than 100. Keep checking the rest."), { all: [NEW, { any: [RTGS, SMALL] }] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the payee is new, or all three of these hold: the rail is RTGS, the amount is less than 100, the payee is new. Keep checking the rest."), { any: [NEW, { all: [RTGS, SMALL, NEW] }] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the payee is new and it is not the case that all of these are met: the rail is RTGS, the amount is less than 100. Keep checking the rest."), { all: [NEW, { not: { all: [RTGS, SMALL] } }] });
+});
+
+test("not covers only the clause or group it is said over", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when it is not the case that the rail is RTGS, and the payee is new, and keep checking the rest."), { all: [{ not: RTGS }, NEW] });
+  assert.deepEqual(whenOf("Hold it as mule activity when it is not the case that all of these are met: the rail is RTGS, the amount is less than 100. Keep checking the rest."), { not: { all: [RTGS, SMALL] } });
+  assert.deepEqual(whenOf("Hold it as mule activity when it is not the case that either the rail is RTGS or the amount is less than 100, and the payee is new, and keep checking the rest."), { all: [{ not: { any: [RTGS, SMALL] } }, NEW] });
+});

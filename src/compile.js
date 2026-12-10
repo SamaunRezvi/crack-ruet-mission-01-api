@@ -160,7 +160,7 @@ function tidyCondition(s) {
 const COUNT = String.raw`(?:two|three|four|five|six|seven|eight|nine|ten|\d+)`;
 const HEADER_COLON = /^([^:;"]{3,90}):\s*/;
 const ANY_HEAD = /\b(?:any one|any of|at least one|one or more)\b/;
-const ALL_HEAD = new RegExp(String.raw`\b(?:all of|every one|each of|${COUNT} (?:things|conditions)|following|together)\b`);
+const ALL_HEAD = new RegExp(String.raw`\b(?:all of|all ${COUNT} of|every one|each of|${COUNT} (?:things|conditions)|following|together)\b`);
 
 function listHeader(s) {
   const m = HEADER_COLON.exec(s);
@@ -264,13 +264,41 @@ function splitPair(s, conj) {
   return [s];
 }
 
+const NOT_RE = /^(?:it is not the case that|it is not true that|it's not the case that|it isn't the case that)\s+(.*)$/is;
+const NOT_TAIL = /(?:it is not the case that|it is not true that|it's not the case that|it isn't the case that)\s*$/i;
+const GROUP_START = new RegExp(
+  String.raw`\b(?:any one|any of|at least one|one or more|all of|all ${COUNT} of|every one|each of|${COUNT} (?:things|conditions)|(?:all )?the following)\b`,
+  "i"
+);
+
+// "the payee is new and any one of these is true: A, B" is a clause, then a group.
+function splitBeforeGroup(s) {
+  const head = HEADER_COLON.exec(s);
+  if (!head) return null;
+  const g = GROUP_START.exec(head[1]);
+  if (!g) return null;
+  let k = g.index;
+  const tail = NOT_TAIL.exec(head[1].slice(0, k));
+  if (tail) k = tail.index;
+  const before = s.slice(0, k);
+  const m = /^(.*?)[\s,]*\b(and|or)?(?:\s+also)?[\s,]*$/is.exec(before);
+  const left = m ? m[1].trim() : before.trim();
+  if (!left || !/\w{3}/.test(left)) return null;
+  return { left, joiner: m && m[2] && m[2].toLowerCase() === "or" ? "or" : "and", group: s.slice(k) };
+}
+
 function parseExpr(s, ctx) {
   s = s.replace(/^[\s,.;:]+|[\s,.;:]+$/g, "");
   if (!s) return { all: [] };
 
-  let m = /^(?:it is not the case that|it is not true that|it's not the case that|it isn't the case that)\s+(.*)$/is.exec(s);
-  if (m) return { not: parseUnit(m[1], ctx) };
-
+  const not = NOT_RE.exec(s);
+  if (not && listHeader(not[1])) return { not: parseExpr(not[1], ctx) };
+  const pre = splitBeforeGroup(s);
+  if (pre) {
+    const nodes = [parseExpr(pre.left, ctx), parseExpr(pre.group, ctx)];
+    return pre.joiner === "or" ? { any: nodes } : { all: nodes };
+  }
+  // A group said with a header takes everything after its colon.
   const header = listHeader(s);
   if (header) {
     const { items } = splitTop(header.rest);
@@ -278,11 +306,7 @@ function parseExpr(s, ctx) {
     return header.kind === "any" ? { any: nodes } : { all: nodes };
   }
 
-  m = /^both\s+(.*)$/is.exec(s);
-  if (m) return { all: splitPair(m[1], "and").map((p) => parseExpr(p, ctx)) };
-  m = /^either\s+(.*)$/is.exec(s);
-  if (m) return { any: splitPair(m[1], "or").map((p) => parseExpr(p, ctx)) };
-
+  // Top level first: "either A or B, and C" is a group and then a clause.
   const { items, joiners } = splitTop(s);
   if (items.length > 1) {
     const inner = joiners.slice(0, -1);
@@ -290,7 +314,14 @@ function parseExpr(s, ctx) {
     const nodes = items.map((p) => parseExpr(p, ctx));
     return usesOr ? { any: nodes } : { all: nodes };
   }
-  return parseAtom(items[0] || s, ctx);
+  const one = items[0] || s;
+  const not1 = NOT_RE.exec(one);
+  if (not1) return { not: parseExpr(not1[1], ctx) };
+  let m = /^both\s+(.*)$/is.exec(one);
+  if (m) return { all: splitPair(m[1], "and").map((p) => parseExpr(p, ctx)) };
+  m = /^either\s+(.*)$/is.exec(one);
+  if (m) return { any: splitPair(m[1], "or").map((p) => parseExpr(p, ctx)) };
+  return parseAtom(one, ctx);
 }
 
 // "not" covers one unit: a group or a single clause.
