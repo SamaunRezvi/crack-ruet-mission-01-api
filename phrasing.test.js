@@ -87,6 +87,9 @@ const CASES = [
   ["the recipient was added 30 minutes ago or less", "counterparty.mins_since_beneficiary_add", "lte", 30],
   ["the time of day is 22 or later", "txn.hour", "gte", 22],
   ["the hour is 5 or earlier", "txn.hour", "lte", 5],
+  ["the password was reset in the last 30 minutes", "f.mins_since_reset", "lte", 30],
+  ["the customer's SIM was swapped in the past 60 minutes", "f.mins_since_sim_swap", "lte", 60],
+  ["the customer is aged 60 or older", "event.customer.age_band", "eq", "60+"],
 ];
 
 for (const [clause, fact, op, value] of CASES) {
@@ -117,4 +120,9 @@ test("reads two comparisons on one subject", () => {
   assert.deepEqual(rule.when, { all: [{ fact: "txn.hour", op: "gte", value: 1 }, { fact: "txn.hour", op: "lte", value: 4 }] });
   const either = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as card testing when the amount is less than 10 or more than 90000, and keep checking the rest." });
   assert.deepEqual(either.when, { any: [{ fact: "event.amount", op: "lt", value: 10 }, { fact: "event.amount", op: "gt", value: 90000 }] });
+});
+
+test("reads a kind said together with its amount", () => {
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when it is a transfer of more than 30000 Taka, and keep checking the rest." });
+  assert.deepEqual(rule.when, { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gt", value: 30000 }] });
 });

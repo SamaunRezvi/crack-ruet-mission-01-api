@@ -174,6 +174,8 @@ function listHeader(s) {
 function protect(s) {
   return s
     .replace(/\bor more\b(?! than)/gi, "OR_MORE")
+    .replace(/\bor older\b/gi, "OR_MORE")
+    .replace(/\bor younger\b/gi, "OR_LESS")
     .replace(/\bor less\b(?! than)/gi, "OR_LESS")
     .replace(/\bor higher\b/gi, "OR_MORE")
     .replace(/\bor lower\b/gi, "OR_LESS")
@@ -414,6 +416,11 @@ function splitJoined(rawText, ctx) {
 }
 
 function parseAtom(rawText, ctx) {
+  // "it's a transfer of more than 30000 Taka" is the kind and the amount
+  const sized = /^(?:it is|it's|this is|it was|the event is) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth) (.+)$/i.exec(rawText.trim());
+  if (sized && /\d/.test(sized[2])) {
+    return { all: [parseAtom(`it's ${sized[1]}`, ctx), parseAtom(`the amount is ${sized[2]}`, ctx)] };
+  }
   const joined = splitJoined(rawText, ctx);
   if (joined && joined.node) return joined.node;
   if (joined) rawText = joined.text;

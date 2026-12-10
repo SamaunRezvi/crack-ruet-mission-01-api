@@ -96,6 +96,15 @@ function featureLeaf(env) {
     if (name) return withCompare("f." + name, env);
   }
 
+  // "the password was reset in the last 30 minutes" is the since keyword at most 30
+  if (!env.op && f.win && !/\b(?:number of|how many|times|count)\b/.test(s)) {
+    let name = null;
+    if (f.simSwap && /\bswap/.test(s)) name = "mins_since_sim_swap";
+    else if (f.pwReset && /\breset/.test(s)) name = "mins_since_reset";
+    else if (f.devChange) name = "mins_since_device_change";
+    if (name) return leaf("f." + name, "lte", f.win);
+  }
+
   // last memo / reset method / new device
   if (/\bmemo\b|\bnote\b/.test(s) && /\b(?:previous|earlier|last|latest|most recent|prior)\b/.test(s)) {
     const name = f.types.has("MFS_CASHOUT") || /cash-?out/.test(s) ? "last_out_memo" : "last_memo";
