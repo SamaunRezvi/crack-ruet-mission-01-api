@@ -148,6 +148,8 @@ function featureLeaf(env) {
     else if (/^(?:customer|people|person|user)/.test(n)) field = "customer";
     else field = "account";
     if (field === "account" && f.key === "device") field = "customer";
+    // the table counts a payee's senders by account
+    if (field === "customer" && f.key === "payee") field = "account";
   }
 
   const matches = [];
@@ -222,7 +224,7 @@ add((env) => {
 // counterparty.* built-ins
 add((env) => {
   const s = env.subject;
-  if (/\bconfirmed\b.*\bfraud|\bfraudster\b|\banalysts?\b.*\b(?:confirmed|marked|flagged)\b|\bconfirmed as fraud/.test(s) && !/\bamount\b/.test(s)) {
+  if (/\bconfirmed\b.*\bfraud|\bfraudster\b|\banalysts?\b.*\b(?:confirmed|marked|flagged)\b|\bconfirmed as fraud|\b(?:confirmed|marked|flagged)\b.*\b(?:mule|scammer|fraudster)\b/.test(s) && !/\bamount\b/.test(s)) {
     return boolLeaf("counterparty.confirmed_fraud", env, !/\b(?:not|never|hasn't|haven't|no)\b/.test(s));
   }
   return null;
@@ -306,7 +308,7 @@ add((env) => {
 // event fields
 const FIELD_RULES = [
   [/\baverage monthly\b|\bmonthly average\b|\bmonthly outgoing\b|\busual monthly\b|\b(?:usually|normally|typically) (?:sends?|spends?|pays?) out\b.*\b(?:a|per|each) month\b/, "event.customer.avg_monthly_out", "num"],
-  [/^(?:this one|this (?:payment|transfer|cash-out|transaction|event)|it) (?:is|was)(?: taka)?$|\bamount\b|\bworth\b|\bsum of money\b|\b(?:money|sum|cash) (?:being |that is |that was )?(?:sent|moved|paid|taken out|transferred|cashed out|spent)\b|\bsum being moved\b/, "event.amount", "num"],
+  [/^(?:this one|(?:this|the) (?:payment|transfer|cash-out|transaction|event)|it) (?:is|was|comes to|totals)(?: taka)?$|\bamount\b|\bworth\b|\bsum of money\b|\b(?:money|sum|cash) (?:being |that is |that was )?(?:sent|moved|paid|taken out|transferred|cashed out|spent)\b|\bsum being moved\b/, "event.amount", "num"],
   [/^(?:the customer|they|he|she) (?:sends?|sent|pays?|paid|spends?|withdraws?|takes? out|moves?)(?: out)?(?: taka)?$/, "event.amount", "num"],
   [/\bsegment\b|\b(?:student|salaried|business|elderly|expat family|general) (?:customer|customers|account|accounts|segment)\b/, "event.customer.segment", "enum:segment"],
   [/\bage band\b|\baged?\b/, "event.customer.age_band", "enum:age"],

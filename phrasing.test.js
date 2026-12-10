@@ -266,3 +266,17 @@ test("a clause that opens with the kind of customer is the segment and the rest"
   assert.deepEqual(whenOf("Hold it as mule activity when an elderly customer sends a transfer of more than 5000 Taka, and keep checking the rest."), { all: [ELDERLY, { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gt", value: 5000 }] }] });
   assert.deepEqual(whenOf("Hold it as mule activity when a student sends more than 5000 Taka, and keep checking the rest."), { all: [{ fact: "event.customer.segment", op: "eq", value: "STUDENT" }, { fact: "event.amount", op: "gt", value: 5000 }] });
 });
+
+test("the kind as the subject, a one-value contains, and a payee's different customers", () => {
+  const AMT = (op, value) => ({ fact: "event.amount", op, value });
+  const TR = { fact: "event.type", op: "eq", value: "TRANSFER" };
+  const h = (c) => whenOf(`Hold it as mule activity when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("the payment is more than 5000 Taka"), AMT("gt", 5000));
+  assert.deepEqual(h("the transfer is more than 5000 Taka"), { all: [TR, AMT("gt", 5000)] });
+  assert.deepEqual(h("the card payment is at least 100 Taka"), { all: [{ fact: "event.type", op: "eq", value: "CARD_TXN" }, AMT("gte", 100)] });
+  assert.deepEqual(h("the transfer from an elderly customer is more than 5000 Taka"), { all: [{ fact: "event.customer.segment", op: "eq", value: "ELDERLY" }, { all: [TR, AMT("gt", 5000)] }] });
+  assert.deepEqual(h('the payee name contains "Lottery"'), { fact: "event.counterparty.name", op: "contains_any", value: ["Lottery"] });
+  assert.deepEqual(h('the memo does not mention "gift"'), { not: { fact: "event.memo", op: "contains_any", value: ["gift"] } });
+  assert.deepEqual(h("the payee account has received money from 5 or more different customers in the last 60 minutes"), { fact: "f.payers_60m", op: "gte", value: 5 });
+  assert.deepEqual(h('the cash-out was made in "Dhaka"').fact, "event.geo");
+});

@@ -529,6 +529,11 @@ function findComparison(text, ctx) {
   if (/\bMISSINGNULL\b/.test(text)) {
     return { op: "is_missing", value: null, subject: text.replace(/\b(?:is|are|was|were)?\s*MISSINGNULL\b/i, " ") };
   }
+  // "the memo contains "gift"" is a one-value contains any of
+  const has = /\b(does not |doesn't |do not |don't )?(?:contains?|includes?|mentions?)(?: the (?:word|text|phrase))? (Q\d+Q)(?![\w+-])/i.exec(text);
+  if (has) {
+    return { op: "contains_any", value: [tokenValue(has[2].toUpperCase(), ctx)], negate: !!has[1], subject: text.slice(0, has.index) + " " + text.slice(has.index + has[0].length) };
+  }
   for (const [re, op] of COMPARATORS) {
     const m = re.exec(text);
     if (!m) continue;
@@ -587,15 +592,26 @@ function splitJoined(rawText, ctx) {
   return { node: joins.includes("or") && !joins.includes("and") ? { any: nodes } : { all: nodes } };
 }
 
+// A real number, not the digits inside a quote or list placeholder
+const hasNumber = (t) => /\d/.test(t.replace(/\b[QL]\d+[QL]\b/gi, " "));
+
 function parseAtom(rawText, ctx) {
   // "an elderly customer sends ..." is the segment and then the rest about the customer
   const who = /^(?:an?|the) (elderly|students?|salaried|business|expat family|general)(?: customer| person| client)?('s)? (?!customers?\b)(.+)$/i.exec(rawText.trim());
   if (who && /\b(?:sends?|sent|pays?|paid|makes?|made|transfers?|goes|is|has|had|was|logs?|cash(?:es)?)\b/i.test(who[3])) {
     return { all: [parseAtom(`the customer is ${who[1]}`, ctx), parseAtom(`the customer${who[2] || ""} ${who[3]}`, ctx)] };
   }
+  // "the transfer from an elderly customer is ..." names the segment inside the subject
+  const from = /^(the|this) ((?:MFS )?cash-?out|transfer|card payment|bill payment|payment|transaction) (?:from|by|made by|sent by|of) (?:an?|the) (elderly|students?|salaried|business|expat family|general)(?: customer| person| client)? (.+)$/i.exec(rawText.trim());
+  if (from) return { all: [parseAtom(`the customer is ${from[3]}`, ctx), parseAtom(`${from[1]} ${from[2]} ${from[4]}`, ctx)] };
+  // "the transfer is more than 5000 Taka" is the kind and the amount
+  const own = /^(?:the|this) ((?:MFS )?cash-?out|transfer|card payment|bill payment)(?: itself)? (?:is|was|comes to|totals) (.+)$/i.exec(rawText.trim());
+  if (own && hasNumber(own[2]) && !/\b(?:minutes?|hours?|days?|seconds?|percent|times)\b|%/i.test(own[2])) {
+    return { all: [parseAtom(`it's a ${own[1]}`, ctx), parseAtom(`the amount is ${own[2]}`, ctx)] };
+  }
   // "it's a transfer of more than 30000 Taka" is the kind and the amount
   const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is) (.+)$/i.exec(rawText.trim());
-  if (sized && /\d/.test(sized[2])) {
+  if (sized && hasNumber(sized[2])) {
     // "a transfer of 30000 Taka or more to a payee they have never paid before" is three clauses
     const to = /^(.*?\d.*?)\s+(to (?:a|the|this|that|an) (?:new )?payee\b.*)$/i.exec(sized[2]);
     if (to) {
@@ -637,7 +653,7 @@ function parseAtom(rawText, ctx) {
   };
   for (const rule of FACT_RULES) {
     const leaf = rule(env);
-    if (leaf) return leaf;
+    if (leaf) return cmp && cmp.negate ? { not: leaf } : leaf;
   }
   // Something the table does not define reads a missing fact.
   return { fact: `unknown.${subject.slice(0, 40)}`, op: env.op || "eq", value: env.value === undefined ? null : env.value };
