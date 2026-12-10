@@ -676,6 +676,11 @@ function findComparison(text, ctx) {
   if (has) {
     return { op: "contains_any", value: [tokenValue(has[2].toUpperCase(), ctx)], negate: !!has[1], subject: text.slice(0, has.index) + " " + text.slice(has.index + has[0].length) };
   }
+  // "the memo has "urgent" in it", "the word "urgent" appears in the memo"
+  const inside = /\b(?:has|have|had) (Q\d+Q) (?:somewhere )?in (?:it|them)\b|\b(?:the (?:word|text|phrase) )?(Q\d+Q) (?:appears|shows up|is found|occurs) (?:somewhere )?in\b/i.exec(text);
+  if (inside) {
+    return { op: "contains_any", value: [tokenValue((inside[1] || inside[2]).toUpperCase(), ctx)], subject: text.slice(0, inside.index) + " " + text.slice(inside.index + inside[0].length) };
+  }
   for (const [re, op] of COMPARATORS) {
     const m = re.exec(text);
     if (!m) continue;

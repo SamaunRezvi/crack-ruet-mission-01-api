@@ -508,3 +508,11 @@ test("items marked 1) or a), dash bullets after a colon, and as well as", () => 
   assert.deepEqual(whenOf("Hold it as mule activity when the payee is new as well as the amount being at least 20000 Taka, and keep checking the rest."), { all: [NEW, AMT] });
   assert.deepEqual(whenOf("Hold it as mule activity when any one of these is true: a) the payee is new, b) the amount is at least 20000 Taka. Keep checking the rest."), { any: [NEW, AMT] });
 });
+
+test("a word that appears in the memo is a one-value contains", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const URGENT = { fact: "event.memo", op: "contains_any", value: ["urgent"] };
+  assert.deepEqual(h('the memo has "urgent" in it'), URGENT);
+  assert.deepEqual(h('the word "urgent" appears in the memo'), URGENT);
+  assert.deepEqual(h('the memo includes the word "urgent"'), URGENT);
+});
