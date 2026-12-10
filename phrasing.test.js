@@ -74,6 +74,17 @@ const CASES = [
   ["the customer's segment is none of these: STUDENT, ELDERLY", "event.customer.segment", "not_in", ["STUDENT", "ELDERLY"]],
   ["the customer's age band is one of these: 18-25, 60+", "event.customer.age_band", "in", ["18-25", "60+"]],
   ["the amount is one of these: 100, 200 or 300", "event.amount", "in", [100, 200, 300]],
+  ["the memo mentions any of 'gift', 'lottery' or 'prize'", "event.memo", "contains_any", ["gift", "lottery", "prize"]],
+  ["the customer's memo contains one of \"loan\", \"refund\"", "event.memo", "contains_any", ["loan", "refund"]],
+  ["the amount exceeds 50000 Taka", "event.amount", "gt", 50000],
+  ["the amount is above 50000", "event.amount", "gt", 50000],
+  ["the balance falls below 1000 Taka", "account.balance", "lt", 1000],
+  ["the amount is 20000 Taka or above", "event.amount", "gte", 20000],
+  ["the amount is up to 500 Taka", "event.amount", "lte", 500],
+  ["the amount is more than 3 times the customer's monthly average", "txn.amount_pct_of_monthly_avg", "gt", 300],
+  ["the amount is at least twice the monthly average", "txn.amount_pct_of_monthly_avg", "gte", 200],
+  ["the payee was added less than 10 minutes ago", "counterparty.mins_since_beneficiary_add", "lt", 10],
+  ["the recipient was added 30 minutes ago or less", "counterparty.mins_since_beneficiary_add", "lte", 30],
 ];
 
 for (const [clause, fact, op, value] of CASES) {
@@ -87,3 +98,14 @@ for (const [clause, fact, op, value] of CASES) {
     assert.deepEqual(rule.when, { fact, op, value });
   });
 }
+
+test("reads a range with both ends included", () => {
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as card testing when the hour is between 0 and 5, and keep checking the rest." });
+  assert.deepEqual(rule.when, { all: [{ fact: "txn.hour", op: "gte", value: 0 }, { fact: "txn.hour", op: "lte", value: 5 }] });
+});
+
+test("reads a reason code said directly", () => {
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Decline it with reason CARD_TESTING when the amount is more than 5, and keep checking the rest." });
+  assert.equal(rule.then.reason, "CARD_TESTING");
+  assert.deepEqual(rule.when, { fact: "event.amount", op: "gt", value: 5 });
+});

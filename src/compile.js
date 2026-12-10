@@ -11,7 +11,7 @@ const NEVER = { fact: "unknown.never", op: "eq", value: 0 };
 const ENUM_WORDS = String.raw`(?:18-25|26-35|36-45|46-59|60\+|NPSB|BEFTN|RTGS|INTERNAL|ONLINE|POS|ELDERLY|STUDENT|SALARIED|BUSINESS|EXPAT_FAMILY|GENERAL|FRAUD|LEGIT)(?![\w+-])`;
 const ITEM = String.raw`(?:Q\d+Q|${ENUM_WORDS}|-?\d+(?![\w-])|true|false|null)`;
 const SEP = String.raw`(?:\s*,\s*and|\s*,\s*or|\s*,|\s+and|\s+or)\s*`;
-const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of|(?:by|via|through|using|with|in|from|at|to) (?:one of|none of))(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
+const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of|(?:mentions|includes|contains|has) (?:any|one) of|(?:by|via|through|using|with|in|from|at|to) (?:one of|none of))(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
 const LIST_RE = new RegExp(String.raw`\b${LIST_OPS}(${ITEM}(?:${SEP}${ITEM})*)`, "gi");
 const EMPTY_LIST_RE = new RegExp(
   String.raw`\b${LIST_OPS}an empty list(?: of values)?(?:\s*,?\s*which is (?:never|always) true)?`,
@@ -35,11 +35,17 @@ function prepare(raw) {
     quotes.push(body);
     return ` Q${quotes.length - 1}Q `;
   });
+  // Single quotes count only around a whole value, so "customer's" stays a word.
+  s = s.replace(/(^|[\s(:,])'([^'\n]{1,200}?)'(?=[\s,.;:)!?]|$)/g, (_, pre, body) => {
+    quotes.push(body);
+    return `${pre} Q${quotes.length - 1}Q `;
+  });
   // Value lists become one token, their commas and "or" must not split a clause.
   const lists = [];
   const listWord = (word) => {
     const w = word.toLowerCase();
-    if (/^(?:is |contains )/.test(w)) return w;
+    if (/^(?:mentions|includes|contains|has) /.test(w)) return "contains any of";
+    if (/^is /.test(w)) return w;
     return / none of$/.test(w) ? "is none of" : "is one of";
   };
   s = s.replace(LIST_RE, (_, word, body) => {
@@ -71,6 +77,9 @@ const REASON_PHRASES = [
   [/\bwith no fraud reason\b|\bwith no reason\b/i, "NONE"],
 ];
 
+// The reason code itself, said directly ("with reason CARD_TESTING").
+const REASON_CODE_RE =
+  /(?:\b(?:with|for|under)\s+)?(?:\bthe\s+)?(?:\b[Rr]eason(?:\s+code)?\s*:?\s*)?\b(ACCOUNT_TAKEOVER|MULE_ACTIVITY|SOCIAL_ENGINEERING_SCAM|CARD_TESTING|DORMANT_REACTIVATION|NONE)\b/;
 const STOP_RE = /(?:\band\s+)?\b(?:do not|don't|do n't|does not|doesn't) check any further rules\b/i;
 const CONTINUE_RE = /(?:\band\s+)?\b(?:keep|continue) checking (?:the rest|the other rules|the remaining rules|the rules)\b/i;
 const FREEZE_RE = /(?:\band\s+)?\bfreeze (?:the|that|this) account\b/i;
@@ -93,6 +102,7 @@ function extractOutcome(sentence) {
   for (const [re, reason] of REASON_PHRASES) {
     if (cut(re, () => (out.reason = reason))) break;
   }
+  if (out.reason === null) cut(REASON_CODE_RE, (m) => (out.reason = m[1]));
   if (!cut(DECISION_RE, (m) => (out.decision = m[1].toUpperCase()))) {
     cut(DECISION_BARE_RE, (m) => (out.decision = m[1].toUpperCase()));
   }
@@ -167,6 +177,9 @@ function protect(s) {
     .replace(/\bor less\b/gi, "OR_LESS")
     .replace(/\bor higher\b/gi, "OR_MORE")
     .replace(/\bor lower\b/gi, "OR_LESS")
+    .replace(/\b(?:or|and) (?:above|over|greater)\b/gi, "OR_MORE")
+    .replace(/\b(?:or|and) (?:below|under|fewer)\b/gi, "OR_LESS")
+    .replace(/\bbetween (-?\d+)(?: Taka| minutes?| days?| hours?)? and (-?\d+)\b/gi, "BETWEEN_$1_$2")
     .replace(/\bmissing or null\b/gi, "MISSINGNULL");
 }
 
@@ -318,6 +331,9 @@ const COMPARATORS = [
   [new RegExp(String.raw`${NUM}${UNIT}(?:\s+ago)?\s*OR_LESS`, "i"), "lte"],
   [new RegExp(String.raw`\b(?:more than|greater than) ${NUM}`, "i"), "gt"],
   [new RegExp(String.raw`\b(?:less than|fewer than) ${NUM}`, "i"), "lt"],
+  [new RegExp(String.raw`\b(?:exceeds?|exceeded|exceeding|is above|is over|goes above|goes over|above|over) ${NUM}`, "i"), "gt"],
+  [new RegExp(String.raw`\b(?:is below|is under|falls below|goes below|below|under) ${NUM}`, "i"), "lt"],
+  [new RegExp(String.raw`\bup to ${NUM}`, "i"), "lte"],
   [new RegExp(String.raw`\b(?:is|are|was|were|equals?|being|has been|have been) (?:exactly |equal to )?${VAL}`, "i"), "eq"],
   [new RegExp(String.raw`\b(?:exactly|equal to) ${VAL}`, "i"), "eq"],
   [new RegExp(String.raw`\b(?:was |were )?(?:done |made |carried out |performed )?(?:by|via|through|using) ${VAL}`, "i"), "eq"],
@@ -366,8 +382,26 @@ function markFilters(s) {
   return t;
 }
 
+const TIMES_WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twice: 2, double: 2, triple: 3, thrice: 3 };
+const TIMES_RE =
+  /\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten) times|(twice|double|triple|thrice))(?: the| their| his| her| its| this)?(?: customer's| account's)?(?: usual| normal)? (?:monthly average|average monthly)(?: outgoing| spend(?:ing)?| out)?\b/i;
+
 function parseAtom(rawText, ctx) {
-  const text = markFilters(protect(rawText).replace(/\s+/g, " ").trim());
+  let text = markFilters(protect(rawText).replace(/\s+/g, " ").trim());
+
+  // "between 0 and 5" includes both ends
+  const range = /\b(?:is |are |was |were )?BETWEEN_(-?\d+)_(-?\d+)(?: inclusive)?/.exec(text);
+  if (range) {
+    const at = (words) => parseAtom(text.slice(0, range.index) + ` is ${words} ` + text.slice(range.index + range[0].length), ctx);
+    return { all: [at(`at least ${range[1]}`), at(`at most ${range[2]}`)] };
+  }
+  // "3 times the monthly average" is the percent built-in
+  const times = TIMES_RE.exec(text);
+  if (times) {
+    const word = (times[1] || times[2]).toLowerCase();
+    const n = /^\d+$/.test(word) ? Number(word) : TIMES_WORDS[word];
+    text = `${text.slice(0, times.index)}${n * 100} percent${text.slice(times.index + times[0].length)} percent of monthly average`;
+  }
 
   const empty = /\b(all|any)(?: one)? of an empty list of conditions\b/i.exec(text);
   if (empty) return empty[1].toLowerCase() === "all" ? { all: [] } : { any: [] };

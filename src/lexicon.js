@@ -206,7 +206,8 @@ add((env) => {
 });
 add((env) => {
   const s = env.subject;
-  if (/\bbeneficiar/.test(s) && /\b(?:minutes?|since|ago)\b/.test(env.full) && env.op) {
+  const added = /\bbeneficiar/.test(s) || (/\b(?:payee|recipient)\b/.test(s) && /\badded\b/.test(s));
+  if (added && /\b(?:minutes?|since|ago)\b/.test(env.full) && env.op) {
     return leaf("counterparty.mins_since_beneficiary_add", env.op, env.value);
   }
   return null;
