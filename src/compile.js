@@ -35,6 +35,9 @@ function numberWords(s) {
   return s;
 }
 
+// Just before a number, these words make it a person's age in years
+const PERSON_AGE_BEFORE = /(?:\b(?:customer|person|holder|user)(?:'s age)? (?:is|are)|\b(?:they are|he is|she is)|\baged?|\bage is)(?: aged)? (?:over |above |under |below |at least |at most |more than |less than |older than |younger than )?$/i;
+
 // Clock times are the hour of the day: "11 pm" is 23, "23:00" and "4:59" are their hours.
 function clockWords(s) {
   s = s.replace(/\bmidnight\b/gi, "0 o'clock").replace(/\b(?:noon|midday)\b/gi, "12 o'clock");
@@ -197,8 +200,12 @@ function prepare(raw) {
   s = s.replace(/\b(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})\b(?![.,]?\d)/g, (m) => m.replace(/,/g, ""));
   s = s.replace(/(?:\b(?:Tk|BDT)\.?|৳)\s*(\d+(?:\.\d+)?)\b/gi, "$1 Taka");
   s = s.replace(/\b(\d+(?:\.\d+)?) (?:Taka|Tk\.?|BDT) (?:Taka|Tk\.?|BDT)\b/gi, "$1 Taka");
+  // A person's age of 60 or over is the 60+ band
+  s = s.replace(/\b((?:customer|person|account holder|user)(?:'s age)? (?:is|are)|they are|he is|she is) (?:aged )?(?:(?:over|above|older than) (?:59|60)|(?:60) (?:years? )?(?:old )?(?:or (?:older|over|above|more))|at least 60(?: years)?(?: old)?)\b/gi, "$1 aged 60 or older");
   // Weeks, months and years of a day count are days; a window of days is an age at most that
-  s = s.replace(/(?:\b\d+|(?<=\b(?:than|least|most|for|within|in|over|under|about|nearly|just|past|last) )(?:an?|one)) (weeks?|months?|years?)\b/gi, (m, u) => {
+  s = s.replace(/(?:\b\d+|(?<=\b(?:than|least|most|for|within|in|over|under|about|nearly|just|past|last) )(?:an?|one)) (weeks?|months?|years?)\b/gi, (m, u, at, all) => {
+    // an age in years stays years: "60 years or older", "aged 60 years"
+    if (/^years?$/i.test(u) && PERSON_AGE_BEFORE.test(all.slice(Math.max(0, at - 40), at))) return m;
     const n = m.split(" ")[0];
     const k = /^w/i.test(u) ? 7 : /^m/i.test(u) ? 30 : 365;
     return `${(/^\d+$/.test(n) ? Number(n) : 1) * k} days`;

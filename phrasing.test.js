@@ -471,3 +471,14 @@ test("clock times are the hour of the day", () => {
   assert.deepEqual(h("it is made between 1:00 and 4:59"), { all: [HR("gte", 1), HR("lte", 4)] });
   assert.deepEqual(h("it happens at 5 am or earlier"), HR("lte", 5));
 });
+
+test("a person's age stays in years, an account's age in years is days", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const OLD = { fact: "event.customer.age_band", op: "eq", value: "60+" };
+  assert.deepEqual(h("the customer is 60 years or older"), OLD);
+  assert.deepEqual(h("the customer is aged 60 years or more"), OLD);
+  assert.deepEqual(h("the customer is over 60"), OLD);
+  assert.deepEqual(h("the customer is aged 60 or over"), OLD);
+  assert.deepEqual(h("the account is 2 years old or less"), { fact: "event.customer.account_age_days", op: "lte", value: 730 });
+  assert.deepEqual(h("the customer has been with the bank for less than 1 year"), { fact: "event.customer.account_age_days", op: "lt", value: 365 });
+});
