@@ -230,8 +230,18 @@ function protect(s) {
 }
 
 const PURE_WINDOW = /^(?:in|during|within) the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?$/i;
+const WINDOW_LEAD = /^in the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?/i;
+const WINDOW_END = /(?:^|\bthat |:\s*)in the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?$/i;
+// A fragment led by a window continues the clause before it only when what follows the window does.
+const isContinuation = (text) => {
+  if (CONTINUATION.test(text)) return true;
+  const m = WINDOW_LEAD.exec(text);
+  if (!m) return false;
+  const rest = text.slice(m[0].length).trim();
+  return rest === "" || CONTINUATION.test(rest);
+};
 const CONTINUATION =
-  /^(?:in the (?:last |past |previous )?\d+ minutes|including|counting|which|that is|that are|ignoring|is|are|was|were|equals?|being|at least|at most|no more than|more than|less than|fewer than|exactly|OR_MORE|OR_LESS|MISSINGNULL|as a whole)\b/i;
+  /^(?:including|counting|which|that is|that are|ignoring|is|are|was|were|equals?|being|at least|at most|no more than|more than|less than|fewer than|exactly|OR_MORE|OR_LESS|MISSINGNULL|as a whole)\b/i;
 
 // Splits at top level on commas and and/or words, tracking both/either scopes.
 function splitTop(s) {
@@ -240,9 +250,11 @@ function splitTop(s) {
   const joiners = [];
   const stack = [];
   let cur = [];
+  let segStart = 0;
   const flush = (joiner) => {
     const text = cur.join(" ").trim();
     cur = [];
+    segStart = 0;
     if (!text) return;
     items.push(text);
     joiners.push(joiner);
@@ -252,21 +264,27 @@ function splitTop(s) {
     if (lw === "both") {
       stack.push("and");
       cur.push(w);
+      segStart = cur.length;
     } else if (lw === "either") {
       stack.push("or");
       cur.push(w);
+      segStart = cur.length;
     } else if (lw === "and" || lw === "or") {
       if (stack.length && stack[stack.length - 1] === lw) {
         stack.pop();
         cur.push(w);
+        segStart = cur.length;
       } else if (stack.length) {
         cur.push(w);
+        segStart = cur.length;
       } else if (cur.length === 0 && joiners.length) {
         joiners[joiners.length - 1] = lw;
       } else {
         flush(lw);
       }
     } else if (w === "," || w === ";") {
+      // "in the 60 minutes before this one, the account made ..." keeps its clause
+      if (w === "," && WINDOW_END.test(cur.slice(segStart).join(" "))) continue;
       if (stack.length) cur.push(w);
       else if (cur.length) flush(",");
     } else {
@@ -288,7 +306,7 @@ function splitTop(s) {
     }
   }
   items.forEach((text, i) => {
-    if (mi.length && CONTINUATION.test(text)) {
+    if (mi.length && isContinuation(text)) {
       // The join is kept so "at least 1 and at most 4" can still be two clauses.
       const j = mj[mj.length - 1];
       mi[mi.length - 1] += ` JOIN_${j === "or" ? "or" : "and"} ${text}`;
