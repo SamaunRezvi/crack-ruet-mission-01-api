@@ -239,6 +239,8 @@ add((env) => {
   if (added && /\b(?:minutes?|since|ago)\b/.test(env.full) && env.op) {
     return leaf("counterparty.mins_since_beneficiary_add", env.op, env.value);
   }
+  // "the payee was added in the last 10 minutes" is at most 10
+  if (added && !env.op && env.window) return leaf("counterparty.mins_since_beneficiary_add", "lte", env.window);
   return null;
 });
 add((env) => {
@@ -317,7 +319,7 @@ const FIELD_RULES = [
   [/\bsegment\b|\b(?:student|salaried|business|elderly|expat family|general) (?:customer|customers|account|accounts|segment)\b/, "event.customer.segment", "enum:segment"],
   [/\bage band\b|\baged?\b/, "event.customer.age_band", "enum:age"],
   [/\b(?:been|banked) with the bank for\b|\bcustomer of the bank for\b|\baccount (?:is|was)? ?\d+ days old\b|\baccount age\b|\bdays since the (?:customer's )?account was opened\b|\baccount was opened\b|\baccount has existed\b/, "event.customer.account_age_days", "num"],
-  [/\blast active\b|\binactive\b|\bdormant for\b|\bdays since the customer was last active\b|\bwas last active\b/, "event.customer.last_active_days", "num"],
+  [/\blast active\b|\binactive\b|\b(?:not|never) been active\b|\bhasn't been active\b|\bno activity\b|\bdormant for\b|\bdays since the customer was last active\b|\bwas last active\b/, "event.customer.last_active_days", "num"],
   [/\bhome (?:city|district|geo|location|town)\b|\busual (?:city|district|town)\b|\bregistered (?:city|district)\b/, "event.customer.home_geo", "str"],
   [/\bagent\b/, "event.agent_id", "str"],
   [/\baccount saved as (?:a )?payee\b|\bsaved payee'?s? account\b|\bbeneficiary'?s? account\b|\baccount (?:that was )?(?:saved|added) as (?:a )?beneficiary\b/, "event.beneficiary.account_id", "str"],
@@ -329,7 +331,7 @@ const FIELD_RULES = [
   [/\bseq of the earlier event\b|\bverdict is about\b|\bref(?:erenced)? seq\b/, "event.ref_seq", "num"],
   [/\bverdict\b/, "event.verdict", "enum:verdict"],
   [/\bdate (?:this |the )?customer first paid\b|\bfirst paid (?:this|the) payee on\b|\bfirst[- ]seen\b/, "event.counterparty.first_seen", "str"],
-  [/\bmerchant'?s? country\b|\bmerchant is (?:in|from) (?:the country)?\b|\bcountry of the merchant\b|\bmerchant country\b/, "event.merchant.country", "str"],
+  [/\bmerchant'?s? country\b|\bmerchant (?:is )?(?:(?:located|based) )?(?:in|from)\b|\bcountry of the merchant\b|\bmerchant country\b/, "event.merchant.country", "str"],
   [/\bmerchant'?s? categor|\bmerchant (?:sells|type)\b|\bcategory of the merchant\b|\bmerchant categor/, "event.merchant.category", "str"],
   [/\bmerchant\b/, "event.merchant.id", "str"],
   [/\bbiller\b|\bbill category\b|\bkind of bill\b|\btype of bill\b|\bbill\b/, "event.biller_category", "str"],

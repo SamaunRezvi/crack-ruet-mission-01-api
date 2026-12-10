@@ -351,3 +351,12 @@ test("windows in hours, cashed out, sent out and sent to new payees", () => {
   assert.deepEqual(h("the account has sent out more than 50000 Taka in total during the last 30 minutes"), { fact: "f.out_sum_30m", op: "gt", value: 50000 });
   assert.deepEqual(h("the amount sent to new payees from this account in the last 90 minutes adds up to more than 50000 Taka"), { fact: "f.out_new_sum_90m", op: "gt", value: 50000 });
 });
+
+test("a merchant located in, not active for N days, a payee added in a window", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h('the merchant is in "AE"'), { fact: "event.merchant.country", op: "eq", value: "AE" });
+  assert.deepEqual(h('the merchant is located in "AE"'), { fact: "event.merchant.country", op: "eq", value: "AE" });
+  assert.deepEqual(h('the merchant is "M-1"'), { fact: "event.merchant.id", op: "eq", value: "M-1" });
+  assert.deepEqual(h("the customer has not been active for at least 180 days"), { fact: "event.customer.last_active_days", op: "gte", value: 180 });
+  assert.deepEqual(h("the beneficiary was added in the last 10 minutes"), { fact: "counterparty.mins_since_beneficiary_add", op: "lte", value: 10 });
+});
