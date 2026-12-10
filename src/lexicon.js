@@ -30,7 +30,7 @@ function inferFeature(env) {
   const login = /\blog(?:in|ins|-in|ged in| in)\b|\bsign(?:ed)?[- ]in\b|\blogged\b/.test(s);
   const simSwap = /\bsim\b/.test(s);
   const pwReset = /\bpassword\b/.test(s);
-  const devChange = /\bdevice (?:change|changes|was changed|has changed)\b|\bchange[ds]? (?:their|the|his|her) (?:device|phone|handset)\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
+  const devChange = /\b(?:device|phone|handset) (?:change|changes|changed|(?:was|has|had|wasn't|hasn't|hadn't)(?: not)?(?: been)? (?:changed|switched|replaced))\b|\b(?:switched|moved|changed) (?:over )?to (?:a )?(?:new|different|another) (?:device|phone|handset)\b|\bchange[ds]? (?:their|the|his|her) (?:device|phone|handset)\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
   const outgoing = /\boutgoing\b|\b(?:sent|sends?|paid|pays?|moved|spent|spends?) out\b|\bmoney out\b|\bout of (?:the|this) account\b/.test(s);
   const transfer = /\btransfers?\b/.test(s);
   const cashout = /\bcash-?outs?\b|\bmfs\b|\bcash(?:ed|es|ing)? out\b/.test(s);

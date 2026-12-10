@@ -430,3 +430,12 @@ test("weeks, months and years are days, a window of days is an age at most that"
   assert.deepEqual(h("the payee was first seen less than 3 days ago"), { fact: "counterparty.first_seen_days", op: "lt", value: 3 });
   assert.deepEqual(h("the customer usually sends out less than 1000 Taka a month"), { fact: "event.customer.avg_monthly_out", op: "lt", value: 1000 });
 });
+
+test("other words for a device change", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const DC = { fact: "f.mins_since_device_change", op: "lte", value: 30 };
+  assert.deepEqual(h("the device changed in the last 30 minutes"), DC);
+  assert.deepEqual(h("the customer switched to a new phone in the last 30 minutes"), DC);
+  assert.deepEqual(h("the device was not changed in the last 30 minutes"), { not: DC });
+  assert.deepEqual(h("the customer changed to a different device less than 30 minutes ago"), { fact: "f.mins_since_device_change", op: "lt", value: 30 });
+});
