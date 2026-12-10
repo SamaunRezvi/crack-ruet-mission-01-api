@@ -46,6 +46,8 @@ function inferFeature(env) {
   if (login) types.add("LOGIN");
   // money sent or paid to payees is a transfer
   if (!types.size && /\bpayees?\b/.test(s) && /\b(?:sent|sends?|paid|pays?|transferred|moved)\b/.test(s) && !/\bdifferent|distinct|unique\b/.test(s)) types.add("TRANSFER");
+  // money the account sent or spent, no kind named, is every outgoing payment
+  if (!types.size && !/\bpayees?\b|\bdevice\b|\bcard\b/.test(s) && /\b(?:sent|sends?|spent|spends?|paid|pays?|moved)\b/.test(s)) ["TRANSFER", "MFS_CASHOUT", "CARD_TXN", "BILL_PAY"].forEach((t) => types.add(t));
   const typeKey = [...types].sort().join(",");
 
   // kind

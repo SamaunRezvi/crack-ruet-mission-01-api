@@ -372,3 +372,11 @@ test("other ways to say stop, go on, freeze and not freeze", () => {
   assert.deepEqual(out(`${base}, but do not freeze the account, and don't check any further rules.`), [NEW, false, true]);
   assert.deepEqual(out(`${base}. Freeze the account. Don't check any further rules.`), [NEW, true, true]);
 });
+
+test("money the account sent with no kind named is every outgoing payment", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("the account has sent more than 30000 Taka in the last 30 minutes"), { fact: "f.out_sum_30m", op: "gt", value: 30000 });
+  assert.deepEqual(h("counting this one, the account has sent more than 30000 Taka in the last 30 minutes"), { fact: "f.out_sum_30m_inc", op: "gt", value: 30000 });
+  assert.deepEqual(h("the account has sent more than 30000 Taka in the last 30 minutes, this payment included"), { fact: "f.out_sum_30m_inc", op: "gt", value: 30000 });
+  assert.deepEqual(h("3 or more different accounts have sent money to this payee in the last 60 minutes"), { fact: "f.payers_60m", op: "gte", value: 3 });
+});
