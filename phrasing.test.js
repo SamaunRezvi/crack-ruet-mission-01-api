@@ -90,6 +90,11 @@ const CASES = [
   ["the password was reset in the last 30 minutes", "f.mins_since_reset", "lte", 30],
   ["the customer's SIM was swapped in the past 60 minutes", "f.mins_since_sim_swap", "lte", 60],
   ["the customer is aged 60 or older", "event.customer.age_band", "eq", "60+"],
+  ["in the 60 minutes before this one, this account made 3 or more outgoing payments (transfers, MFS cash-outs, card payments or bill payments)", "f.out_cnt_60m", "gte", 3],
+  ["this card was used for 3 or more earlier card payments of no more than 100 Taka each in the 10 minutes before this one", "f.small_card_10m", "gte", 3],
+  ["the device saw 2 or more earlier transfers or MFS cash-outs of at least 10000 Taka each in the 60 minutes before this one", "f.dev_big_60m", "gte", 2],
+  ["the customer had 2 or more failed logins in the 15 minutes before this one", "unknown.feature", "gte", 2],
+  ["this card was used for 3 or more earlier card payments in the 20 minutes before this one", "unknown.feature", "gte", 3],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],

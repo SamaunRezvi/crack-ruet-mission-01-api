@@ -188,6 +188,7 @@ function protect(s) {
     .replace(/\bmissing or null\b/gi, "MISSINGNULL");
 }
 
+const PURE_WINDOW = /^(?:in|during|within) the (?:last |past |previous )?\d+ minutes?(?: before| leading up to| prior to)?(?: this (?:one|event|payment|transaction|transfer|cash-out|login))?$/i;
 const CONTINUATION =
   /^(?:in the (?:last |past |previous )?\d+ minutes|including|counting|which|that is|that are|ignoring|is|are|was|were|equals?|being|at least|at most|no more than|more than|less than|fewer than|exactly|OR_MORE|OR_LESS|MISSINGNULL|as a whole)\b/i;
 
@@ -236,6 +237,15 @@ function splitTop(s) {
   // A fragment that cannot stand alone belongs to the clause before it.
   const mi = [];
   const mj = [];
+  // A window said first ("in the 60 minutes before this one, ...") belongs to the next clause.
+  for (let i = 0; i < items.length - 1; i++) {
+    if (PURE_WINDOW.test(items[i])) {
+      items[i + 1] = `${items[i]} ${items[i + 1]}`;
+      items.splice(i, 1);
+      joiners.splice(i, 1);
+      i -= 1;
+    }
+  }
   items.forEach((text, i) => {
     if (mi.length && CONTINUATION.test(text)) {
       // The join is kept so "at least 1 and at most 4" can still be two clauses.
@@ -426,7 +436,7 @@ function findComparison(text, ctx) {
 // The table fixes two amount filters inside features. Mark them so the
 // threshold is not read as the comparison of the clause.
 function markFilters(s) {
-  if (!/\b(?:number of|how many|count)\b/i.test(s)) return s;
+  if (!/\b(?:number of|how many|count)\b/i.test(s) && !/\bin the (?:last |past |previous )?\d+ minutes\b/i.test(s)) return s;
   let t = s;
   if (/\b(?:transfers?|cash-?outs?)\b/i.test(t)) {
     t = t.replace(/\b(?:of |worth |with an amount of |whose amount is |where the amount is )?(?:at least 10000(?: Taka)?|10000(?: Taka)? OR_MORE)\b/i, " BIGFILTER ");
