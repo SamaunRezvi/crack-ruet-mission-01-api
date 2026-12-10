@@ -460,3 +460,14 @@ test("every other way to say a bound reads as the published words", () => {
   ];
   for (const [c, want] of cases) assert.deepEqual(op(c), ["event.amount", want, 5000], c);
 });
+
+test("clock times are the hour of the day", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const HR = (op, value) => ({ fact: "txn.hour", op, value });
+  assert.deepEqual(h("the payment happens at or after 23:00"), HR("gte", 23));
+  assert.deepEqual(h("the payment happens after 11 pm"), HR("gte", 23));
+  assert.deepEqual(h("it happens before 5 am"), HR("lt", 5));
+  assert.deepEqual(h("it happens between midnight and 4 am"), { all: [HR("gte", 0), HR("lte", 4)] });
+  assert.deepEqual(h("it is made between 1:00 and 4:59"), { all: [HR("gte", 1), HR("lte", 4)] });
+  assert.deepEqual(h("it happens at 5 am or earlier"), HR("lte", 5));
+});

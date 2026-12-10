@@ -35,6 +35,20 @@ function numberWords(s) {
   return s;
 }
 
+// Clock times are the hour of the day: "11 pm" is 23, "23:00" and "4:59" are their hours.
+function clockWords(s) {
+  s = s.replace(/\bmidnight\b/gi, "0 o'clock").replace(/\b(?:noon|midday)\b/gi, "12 o'clock");
+  s = s.replace(/\b(\d{1,2})(?::\d{2})? ?([ap])\.?m\b\.?/gi, (m, h, ap) => {
+    const n = Number(h) % 12 + (/p/i.test(ap) ? 12 : 0);
+    return `${n} o'clock`;
+  });
+  s = s.replace(/\b(\d{1,2}):\d{2}\b/g, "$1 o'clock").replace(/\bo'clock o'clock\b/gi, "o'clock");
+  s = s.replace(/\b(?:at or after|at or later than|after|later than|from|starting at|since) (\d{1,2}) o'clock\b/gi, "the hour is at least $1 o'clock");
+  s = s.replace(/\b(?:at or before|at or earlier than) (\d{1,2}) o'clock\b/gi, "the hour is at most $1 o'clock");
+  s = s.replace(/\b(?:before|earlier than|until|till) (\d{1,2}) o'clock\b/gi, "the hour is less than $1 o'clock");
+  return s;
+}
+
 // Every other way to say a bound becomes one of the published words.
 const MORE_W = String.raw`(?:greater|more|higher|bigger|larger)`;
 const LESS_W = String.raw`(?:less|fewer|lower|smaller)`;
@@ -177,6 +191,7 @@ function prepare(raw) {
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
   s = numberWords(s);
+  s = clockWords(s);
   s = comparisonWords(s);
   // "30,000" and "1,00,000" are one number; "Tk 500", "BDT 500" and the taka sign name the unit first
   s = s.replace(/\b(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})\b(?![.,]?\d)/g, (m) => m.replace(/,/g, ""));
@@ -358,10 +373,10 @@ function protect(s) {
     .replace(/\bor less\b(?! than)/gi, "OR_LESS")
     .replace(/\bor higher\b/gi, "OR_MORE")
     .replace(/\bor lower\b/gi, "OR_LESS")
-    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:above|over|greater|later|after)\b/gi, "$1 OR_MORE")
-    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:earlier|before)\b(?! this)/gi, "$1 OR_LESS")
-    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent))?) (?:or|and) (?:below|under|fewer)\b/gi, "$1 OR_LESS")
-    .replace(/\bbetween (-?\d+)(?: Taka| minutes?| days?| hours?)? and (-?\d+)\b/gi, "BETWEEN_$1_$2")
+    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent|o'clock))?) (?:or|and) (?:above|over|greater|later|after)\b/gi, "$1 OR_MORE")
+    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent|o'clock))?) (?:or|and) (?:earlier|before)\b(?! this)/gi, "$1 OR_LESS")
+    .replace(/(\d(?: (?:taka|minutes?|days?|hours?|percent|o'clock))?) (?:or|and) (?:below|under|fewer)\b/gi, "$1 OR_LESS")
+    .replace(/\bbetween (-?\d+)(?: Taka| minutes?| days?| hours?| o'clock)? and (-?\d+)\b/gi, "BETWEEN_$1_$2")
     .replace(/\b(?:missing or null|null or missing)\b/gi, "MISSINGNULL")
     // "is missing", "is null", "has no value" say the same thing; "is not missing" is its opposite
     .replace(/\b(is|are|was|were) not (?:missing|null|MISSINGNULL)\b/gi, "$1 PRESENTVAL")
@@ -605,7 +620,7 @@ function stripWindow(s) {
 
 const VAL = String.raw`(?:the (?:number|string) )?(-?\d+(?:\.\d+)?|Q\d+Q|true|false|null)(?![\w+-])`;
 const NUM = String.raw`(-?\d+(?:\.\d+)?)`;
-const UNIT = String.raw`(?:\s+(?:taka|minutes?|days?|times?|hours?|percent|%))?(?:\s+old)?`;
+const UNIT = String.raw`(?:\s+(?:taka|minutes?|days?|times?|hours?|percent|%|o'clock))?(?:\s+old)?`;
 const COMPARATORS = [
   [new RegExp(String.raw`\bis not equal to ${VAL}`, "i"), "neq"],
   [new RegExp(String.raw`\b(?:other than|different from|apart from|besides|except for|except) ${VAL}`, "i"), "neq"],

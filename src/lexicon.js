@@ -282,7 +282,7 @@ add((env) => {
 });
 add((env) => {
   const s = env.subject;
-  if (/\bhour\b|\bo'clock\b|\btime of day\b/.test(s) && env.op) return leaf("txn.hour", env.op, env.value);
+  if ((/\bhour\b|\bo'clock\b|\btime of day\b/.test(s) || /\bo'clock\b/.test(env.full)) && env.op) return leaf("txn.hour", env.op, env.value);
   return null;
 });
 add((env) => {
