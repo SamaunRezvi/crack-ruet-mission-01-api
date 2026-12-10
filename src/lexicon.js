@@ -30,7 +30,7 @@ function inferFeature(env) {
   const login = /\blog(?:in|ins|-in|ged in| in)\b|\bsign(?:ed)?[- ]in\b|\blogged\b/.test(s);
   const simSwap = /\bsim\b/.test(s);
   const pwReset = /\bpassword\b/.test(s);
-  const devChange = /\bdevice (?:change|changes|was changed|has changed)\b|\bchanged (?:their|the|his|her) device\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
+  const devChange = /\bdevice (?:change|changes|was changed|has changed)\b|\bchange[ds]? (?:their|the|his|her) (?:device|phone|handset)\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
   const outgoing = /\boutgoing\b|\b(?:sent|sends?|paid|pays?|moved|spent|spends?) out\b|\bmoney out\b|\bout of (?:the|this) account\b/.test(s);
   const transfer = /\btransfers?\b/.test(s);
   const cashout = /\bcash-?outs?\b|\bmfs\b|\bcash(?:ed|es|ing)? out\b/.test(s);
@@ -112,7 +112,8 @@ function featureLeaf(env) {
     if (f.simSwap && /\bswap/.test(s)) name = "mins_since_sim_swap";
     else if (f.pwReset && /\breset/.test(s)) name = "mins_since_reset";
     else if (f.devChange) name = "mins_since_device_change";
-    if (name) return leaf("f." + name, "lte", f.win);
+    // "the SIM was not swapped in the last 60 minutes" denies the whole clause
+    if (name) return NEG.test(s) || /\bno (?:sim|password|device)\b/.test(s) ? { not: leaf("f." + name, "lte", f.win) } : leaf("f." + name, "lte", f.win);
   }
 
   // last memo / reset method / new device
@@ -429,7 +430,7 @@ add((env) => {
 add((env) => {
   const s = env.subject;
   // event type said in words: "it's an MFS cash-out", "it is not a login"
-  const tm = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is)? ?(not |isn't |is not )?(?:an?|the) ${TYPE_WORD}$`).exec(s.trim());
+  const tm = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is|it|this|the event|the transaction)? ?(not |isn't |is not |wasn't |was not )?(?:an?|the) ${TYPE_WORD}$`).exec(s.trim());
   if (tm && !env.op) return leaf("event.type", tm[1] ? "neq" : "eq", typeOf(tm[2]));
   const loose = new RegExp(String.raw`^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) ${TYPE_WORD}\b`).exec(s.trim());
   if (loose && !env.op && !/\b(?:npsb|beftn|rtgs|internal|sent|over|via|through|made|from|to)\b/.test(s)) {

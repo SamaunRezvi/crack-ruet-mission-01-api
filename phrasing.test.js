@@ -380,3 +380,13 @@ test("money the account sent with no kind named is every outgoing payment", () =
   assert.deepEqual(h("the account has sent more than 30000 Taka in the last 30 minutes, this payment included"), { fact: "f.out_sum_30m_inc", op: "gt", value: 30000 });
   assert.deepEqual(h("3 or more different accounts have sent money to this payee in the last 60 minutes"), { fact: "f.payers_60m", op: "gte", value: 3 });
 });
+
+test("a denied event in a window is the denial of the whole clause", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("the SIM was not swapped in the last 60 minutes"), { not: { fact: "f.mins_since_sim_swap", op: "lte", value: 60 } });
+  assert.deepEqual(h("there was no SIM swap in the last 60 minutes"), { not: { fact: "f.mins_since_sim_swap", op: "lte", value: 60 } });
+  assert.deepEqual(h("the password has not been reset in the last 30 minutes"), { not: { fact: "f.mins_since_reset", op: "lte", value: 30 } });
+  assert.deepEqual(h("the customer did not change their device in the last 60 minutes"), { not: { fact: "f.mins_since_device_change", op: "lte", value: 60 } });
+  assert.deepEqual(h("the SIM was swapped in the last 60 minutes"), { fact: "f.mins_since_sim_swap", op: "lte", value: 60 });
+  assert.deepEqual(h("it isn't a card payment"), { fact: "event.type", op: "neq", value: "CARD_TXN" });
+});
