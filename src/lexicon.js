@@ -176,7 +176,10 @@ const add = (fn) => rules.push(fn);
 
 // age band and segment said in plain words ("aged 60 or more", "elderly customers")
 add((env) => {
-  const m = /\b(?:aged?|age band)\b.*?(18-25|26-35|36-45|46-59|60\+|60 or_more|60 or older)/.exec(env.full);
+  if (typeof env.value === "string" || Array.isArray(env.value)) return null;
+  const m =
+    /\b(?:aged?|age band)\b.*?(18-25|26-35|36-45|46-59|60\+|60 or_more|60 or older)/.exec(env.full) ||
+    /(18-25|26-35|36-45|46-59|60\+|60 or_more|60 or older)(?: years)?(?: old)? (?:age band|age group|band)/.exec(env.full);
   if (!m) return null;
   const band = m[1].startsWith("60") ? "60+" : m[1];
   return leaf("event.customer.age_band", NEG.test(env.subject) ? "neq" : "eq", band);
@@ -217,8 +220,9 @@ add((env) => {
   const s = env.subject;
   const featureish = /\b(?:number of|how many|total|largest|different|distinct|minutes? since|sum of|count|biggest|highest)\b/.test(s);
   if (!featureish && /\bpayee\b|\brecipient\b|\bbeneficiary\b/.test(s)) {
-    const never = /\bnever\b|\bnew payee\b|\bpayee is new\b|\bfirst[- ]time\b|\b(?:has|have) not (?:paid|sent)\b|\bhaven't\b|\bhasn't\b/.test(s);
-    const already = /\b(?:has|have|had) (?:already )?(?:paid|sent)\b|\balready (?:paid|sent)\b|\bknown payee\b|\bexisting payee\b|\bpaid before\b/.test(s);
+    const notNew = /\bnot new\b|\bnot a new\b|\bisn't new\b/.test(s);
+    const never = !notNew && /\bnever\b|\bnew payee\b|\bis new\b|\bis a new\b|\bfirst[- ]time\b|\b(?:has|have) not (?:paid|sent)\b|\bhaven't\b|\bhasn't\b/.test(s);
+    const already = notNew || /\b(?:has|have|had) (?:already )?(?:paid|sent)\b|\balready (?:paid|sent)\b|\bknown payee\b|\bexisting payee\b|\bpaid before\b/.test(s);
     if (never || already) return boolLeaf("counterparty.is_new", env, never);
   }
   return null;
@@ -276,9 +280,9 @@ const FIELD_RULES = [
   [/\bmerchant'?s? country\b|\bmerchant is (?:in|from) (?:the country)?\b|\bcountry of the merchant\b|\bmerchant country\b/, "event.merchant.country", "str"],
   [/\bmerchant'?s? categor|\bmerchant (?:sells|type)\b|\bcategory of the merchant\b|\bmerchant categor/, "event.merchant.category", "str"],
   [/\bmerchant\b/, "event.merchant.id", "str"],
-  [/\bbiller\b|\bbill category\b|\bkind of bill\b|\btype of bill\b/, "event.biller_category", "str"],
+  [/\bbiller\b|\bbill category\b|\bkind of bill\b|\btype of bill\b|\bbill\b/, "event.biller_category", "str"],
   [/\bentry mode\b|\bused (?:online|at a point of sale)\b|\bpoint of sale\b|\bonline\b|\bin person\b/, "event.entry_mode", "enum:entry"],
-  [/\bcard\b.*\bid\b|\bcard used\b|\bthe card\b/, "event.card_id", "str"],
+  [/\bcard\b.*\bid\b|\bcard used\b|\bthe card\b|\bwith the card\b|\bcard\b/, "event.card_id", "str"],
   [/\bmemo\b|\bnote\b|\bnarration\b/, "event.memo", "str"],
   [/\brail\b|\bsent (?:by|over|through|via) (?:npsb|beftn|rtgs|internal)\b|\b(?:npsb|beftn|rtgs)\b/, "event.rail", "enum:rail"],
   [/\bpayee'?s? bank\b|\bbank of the payee\b|\bpayee is at\b/, "event.counterparty.bank", "str"],

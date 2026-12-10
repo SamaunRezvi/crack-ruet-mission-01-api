@@ -44,6 +44,7 @@ function prepare(raw) {
     return ` ${word.toLowerCase()} L${lists.length - 1}L `;
   });
   s = s.replace(LINK_RE, " , and ");
+  s = s.replace(/\(\s*\d+\s*\)\s*/g, " ; ");
   s = s.replace(KIND_OR_RE, "$1/");
   // A parenthesis only lists the kinds an outgoing payment can be.
   s = s.replace(/\(([^)]*)\)/g, (_, inner) =>
@@ -295,6 +296,8 @@ const NUM = String.raw`(-?\d+)`;
 const UNIT = String.raw`(?:\s+(?:taka|minutes?|days?|times?|hours?|percent|%))?(?:\s+old)?`;
 const COMPARATORS = [
   [new RegExp(String.raw`\bis not equal to ${VAL}`, "i"), "neq"],
+  [new RegExp(String.raw`\b(?:other than|different from|apart from|besides|except for|except) ${VAL}`, "i"), "neq"],
+  [new RegExp(String.raw`\b(?:is not|are not|was not|were not|isn't|aren't|wasn't|weren't) ${VAL}`, "i"), "neq"],
   [new RegExp(String.raw`\bis something other than ${VAL}`, "i"), "neq"],
   [new RegExp(String.raw`\b(?:does not equal|differs from|is different from) ${VAL}`, "i"), "neq"],
   [new RegExp(String.raw`\b(?:at least|not less than|no less than) ${NUM}`, "i"), "gte"],
@@ -327,6 +330,12 @@ function findComparison(text, ctx) {
     const token = m[1];
     const value = tokenValue(/^q\d+q$/i.test(token) ? token.toUpperCase() : token, ctx);
     return { op, value, subject: text.slice(0, m.index) + " " + text.slice(m.index + m[0].length) };
+  }
+  // A lone quoted value after any other wording ("made in "Dhaka"") is an equality.
+  const quoted = text.match(/\bQ\d+Q\b/g);
+  if (quoted && quoted.length === 1) {
+    const m = new RegExp(String.raw`\b${quoted[0]}\b`).exec(text);
+    return { op: "eq", value: tokenValue(quoted[0], ctx), subject: text.slice(0, m.index) + " " + text.slice(m.index + m[0].length) };
   }
   return null;
 }
