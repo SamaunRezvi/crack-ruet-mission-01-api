@@ -588,6 +588,11 @@ function splitJoined(rawText, ctx) {
 }
 
 function parseAtom(rawText, ctx) {
+  // "an elderly customer sends ..." is the segment and then the rest about the customer
+  const who = /^(?:an?|the) (elderly|students?|salaried|business|expat family|general)(?: customer| person| client)?('s)? (?!customers?\b)(.+)$/i.exec(rawText.trim());
+  if (who && /\b(?:sends?|sent|pays?|paid|makes?|made|transfers?|goes|is|has|had|was|logs?|cash(?:es)?)\b/i.test(who[3])) {
+    return { all: [parseAtom(`the customer is ${who[1]}`, ctx), parseAtom(`the customer${who[2] || ""} ${who[3]}`, ctx)] };
+  }
   // "it's a transfer of more than 30000 Taka" is the kind and the amount
   const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is) (.+)$/i.exec(rawText.trim());
   if (sized && /\d/.test(sized[2])) {

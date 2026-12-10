@@ -259,3 +259,10 @@ test("or after and and before only compare when a number comes first", () => {
   assert.deepEqual(whenOf("Hold it as mule activity when the hour is 22 or later, and keep checking the rest."), { fact: "txn.hour", op: "gte", value: 22 });
   assert.deepEqual(whenOf("Hold it as mule activity when the amount is 500 Taka or under, and keep checking the rest."), { fact: "event.amount", op: "lte", value: 500 });
 });
+
+test("a clause that opens with the kind of customer is the segment and the rest", () => {
+  const ELDERLY = { fact: "event.customer.segment", op: "eq", value: "ELDERLY" };
+  assert.deepEqual(whenOf("Hold it as mule activity when an elderly customer's transfer goes to a payee they have never paid before, and keep checking the rest."), { all: [ELDERLY, NEW] });
+  assert.deepEqual(whenOf("Hold it as mule activity when an elderly customer sends a transfer of more than 5000 Taka, and keep checking the rest."), { all: [ELDERLY, { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gt", value: 5000 }] }] });
+  assert.deepEqual(whenOf("Hold it as mule activity when a student sends more than 5000 Taka, and keep checking the rest."), { all: [{ fact: "event.customer.segment", op: "eq", value: "STUDENT" }, { fact: "event.amount", op: "gt", value: 5000 }] });
+});
