@@ -706,7 +706,10 @@ function findComparison(text, ctx) {
   const quoted = text.match(/\bQ\d+Q\b/g);
   if (quoted && quoted.length === 1) {
     const m = new RegExp(String.raw`\b${quoted[0]}\b`).exec(text);
-    return { op: "eq", value: tokenValue(quoted[0], ctx), subject: text.slice(0, m.index) + " " + text.slice(m.index + m[0].length) };
+    // "made outside "Dhaka"", "not made in "Dhaka"" say not equal
+    const denied = /\b(?:outside|away from|not|never|isn't|aren't|wasn't|weren't|other than)\b/i.test(text.slice(0, m.index));
+    const subject = (text.slice(0, m.index) + " " + text.slice(m.index + m[0].length)).replace(/\b(?:outside|away from|other than)\b/gi, " ");
+    return { op: denied ? "neq" : "eq", value: tokenValue(quoted[0], ctx), subject };
   }
   return null;
 }

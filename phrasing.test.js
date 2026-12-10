@@ -560,3 +560,12 @@ test("unless, except when and but not when deny their clause", () => {
   assert.deepEqual(whenOf("Unless the customer is a student, hold it with no fraud reason when the amount is at least 50000 Taka, and keep checking the rest."), { all: [{ not: { fact: "event.customer.segment", op: "eq", value: "STUDENT" } }, { fact: "event.amount", op: "gte", value: 50000 }] });
   assert.deepEqual(whenOf("Hold it with no fraud reason when the amount is at least 50000 Taka but not when the customer is salaried, and keep checking the rest."), { all: [{ fact: "event.amount", op: "gte", value: 50000 }, { not: { fact: "event.customer.segment", op: "eq", value: "SALARIED" } }] });
 });
+
+test("a lone quoted value after outside, away from or not says not equal", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const GEO = (op) => ({ fact: "event.geo", op, value: "Dhaka" });
+  assert.deepEqual(h('the payment is made outside "Dhaka"'), GEO("neq"));
+  assert.deepEqual(h('the payment is not made in "Dhaka"'), GEO("neq"));
+  assert.deepEqual(h('the payment is made away from "Dhaka"'), GEO("neq"));
+  assert.deepEqual(h('the payment is made in "Dhaka"'), GEO("eq"));
+});
