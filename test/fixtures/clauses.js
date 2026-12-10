@@ -157,6 +157,9 @@ const CASES = [
   ["it's a bank transfer", "event.type", "eq", "TRANSFER"],
   ["it's a utility bill payment", "event.type", "eq", "BILL_PAY"],
   ["the number of failed sign-ins by this customer in the 60 minutes before this one is 3 or more", "f.failed_logins_60m", "gte", 3],
+  ["the money this account sent out through outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this one, including this one, is more than 60000 Taka", "f.out_sum_30m_inc", "gt", 60000],
+  ["the account sent more than 50000 Taka in total through outgoing payments (transfers, MFS cash-outs, card payments or bill payments) in the 30 minutes before this one", "f.out_sum_30m", "gt", 50000],
+  ["outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 60 minutes before this one add up to 80000 Taka or more", "f.out_sum_60m", "gte", 80000],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],
