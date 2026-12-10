@@ -195,6 +195,10 @@ node scripts/send.js http://localhost:3000 examples/edge-night.json
 |---|---|
 | `PORT` | Port to listen on, set by the host |
 
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
+
 ## AI tools used
 
 Claude Code - Employed for implementation support, automated testing and code review.
