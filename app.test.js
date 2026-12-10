@@ -1,0 +1,26 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const { createServer } = require("./app");
+
+let server;
+let base;
+
+test.before(async () => {
+  server = createServer();
+  await new Promise((resolve) => server.listen(0, resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(() => server.close());
+
+test("GET /health returns 200 and ok status", async () => {
+  const res = await fetch(`${base}/health`);
+  assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(await res.json(), { status: "ok" });
+});
+
+test("unknown route returns 404 json", async () => {
+  const res = await fetch(`${base}/nope`);
+  assert.strictEqual(res.status, 404);
+  assert.deepStrictEqual(await res.json(), { error: "not_found" });
+});
