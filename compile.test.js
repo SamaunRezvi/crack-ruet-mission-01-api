@@ -127,7 +127,14 @@ test("outcome said first, last, or in its own sentence", () => {
 
 test("a very deep text compiles quickly and reads a missing fact", () => {
   const started = Date.now();
-  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when " + "both either ".repeat(2000) + "the rail is RTGS, and keep checking the rest." });
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when " + "both either ".repeat(300) + "the rail is RTGS, and keep checking the rest." });
   assert.ok(Date.now() - started < 500);
   assert.ok(JSON.stringify(rule.when).includes("unknown.too_deep"));
+});
+
+test("a rule text far longer than anything said compiles at once and never matches", () => {
+  const started = Date.now();
+  const rule = compileRule({ id: "R", priority: 1, enabled: true, text: "Hold it as mule activity when " + "the amount is at least 1, and at most 2 ".repeat(5000) + ", and keep checking the rest." });
+  assert.ok(Date.now() - started < 100);
+  assert.deepEqual(rule.when, { fact: "unknown.text_too_long", op: "eq", value: null });
 });

@@ -24,15 +24,15 @@ const LINK_RE = new RegExp(
 
 const THIS_EVENT = String.raw`(?:this one|this (?:transfer|payment|event|cash-out|transaction|login|card payment|bill payment)|the current (?:one|event|payment|transfer|transaction))`;
 const INCLUDE_AFTER_RE = new RegExp(
-  String.raw`\s*,?\s*\(?\s*(?:with |and )?${THIS_EVENT}(?: is| being)? (?:included|counted(?: too| as well)?|as well|too|also counts|counts(?: too| as well)?|counting)(?: if it qualifies)?\s*\)?\s*,?`,
+  String.raw`(?: ?,)? ?\(? ?(?:with |and )?${THIS_EVENT}(?: is| being)? (?:included|counted(?: too| as well)?|as well|too|also counts|counts(?: too| as well)?|counting)(?: if it qualifies)? ?\)? ?,?`,
   "gi"
 );
 const INCLUDE_BEFORE_RE = new RegExp(
-  String.raw`\s*,?\s*\(?\s*(?:including|counting|plus|together with|along with)(?: also)? ${THIS_EVENT}(?: too| as well| itself)?(?: if it qualifies)?\s*\)?\s*,?`,
+  String.raw`(?: ?,)? ?\(? ?(?:including|counting|plus|together with|along with)(?: also)? ${THIS_EVENT}(?: too| as well| itself)?(?: if it qualifies)? ?\)? ?,?`,
   "gi"
 );
 const EXCLUDE_RE = new RegExp(
-  String.raw`\s*,?\s*\(?\s*(?:not counting|excluding|without counting|leaving out|but not|apart from)(?: ${THIS_EVENT})(?: itself)?\s*\)?\s*,?`,
+  String.raw`(?: ?,)? ?\(? ?(?:not counting|excluding|without counting|leaving out|but not|apart from)(?: ${THIS_EVENT})(?: itself)? ?\)? ?,?`,
   "gi"
 );
 
@@ -58,6 +58,7 @@ function prepare(raw) {
     return ` Q${quotes.length - 1}Q `;
   });
   s = s.normalize("NFC").replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-");
+  s = s.replace(/\s+/g, " ");
   // Single quotes count only around a whole value, so "customer's" stays a word.
   s = s.replace(/(^|[\s(:,])'([^'\n]{1,200}?)'(?=[\s,.;:)!?]|$)/g, (_, pre, body) => {
     quotes.push(body);
@@ -80,6 +81,8 @@ function prepare(raw) {
     return ` ${listWord(word)} L${lists.length - 1}L `;
   });
   // Asides on whether this event counts become one plain phrase, without commas.
+  // Whitespace is single first, so these patterns stay linear on any input.
+  s = s.replace(/\s+/g, " ");
   s = s.replace(EXCLUDE_RE, " ").replace(INCLUDE_AFTER_RE, " including this one ").replace(INCLUDE_BEFORE_RE, " including this one ");
   // "must also be new" says the same as "is new"
   s = s.replace(/\b(?:must|should|has to|have to|needs? to)(?: also)? be\b/gi, "is");
@@ -653,7 +656,20 @@ function conditionOf(parts, ctx) {
   return kind === "any" ? { any: nodes } : { all: nodes };
 }
 
+// A spoken rule is a few hundred characters. A far longer text is not one the
+// desk would say, and parsing it would only cost CPU, so it never matches.
+const MAX_TEXT = 4000;
+
 function compileRule(rule) {
+  if (String(rule.text).length > MAX_TEXT) {
+    return {
+      id: rule.id,
+      priority: rule.priority,
+      when: { fact: "unknown.text_too_long", op: "eq", value: null },
+      then: { decision: "APPROVE", reason: "NONE", freeze: false },
+      stop: false,
+    };
+  }
   const { text, quotes, lists } = prepare(rule.text);
   const ctx = { quotes, lists };
   const { outcome, parts } = splitRule(text);
