@@ -186,3 +186,24 @@ test("a lead-in like 'This applies when' is not a clause", () => {
   assert.deepEqual(whenOf("Hold it as mule activity and keep checking the rest. This applies when the rail is RTGS."), RTGS);
   assert.deepEqual(whenOf("Hold it as mule activity and keep checking the rest. The rule fires if the rail is RTGS."), RTGS);
 });
+
+test("every way of saying whether this event counts", () => {
+  const B = "the number of different accounts that sent transfers to this payee account in the 60 minutes before this one";
+  const S = "the total amount of outgoing payments (transfers, MFS cash-outs, card payments or bill payments) from the same account in the 30 minutes before this one";
+  const tail = ", and keep checking the rest.";
+  const cases = [
+    [`${B}, this one included, is 3 or more`, "f.senders_to_cp_60m"],
+    [`${B}, with this one counted too, is 3 or more`, "f.senders_to_cp_60m"],
+    [`${B} (this transfer also counts) is 3 or more`, "f.senders_to_cp_60m"],
+    [`${B}, including this one, is 3 or more`, "f.senders_to_cp_60m"],
+    [`${B}, not counting this one, is 3 or more`, "f.payers_60m"],
+    [`${B}, excluding this one, is 3 or more`, "f.payers_60m"],
+    [`${B} is 3 or more`, "f.payers_60m"],
+    [`${S}, this one included, is 3 or more`, "f.out_sum_30m_inc"],
+    [`${S}, plus this payment, is 3 or more`, "f.out_sum_30m_inc"],
+    [`${S}, not counting this one, is 3 or more`, "f.out_sum_30m"],
+  ];
+  for (const [clause, fact] of cases) {
+    assert.deepEqual(whenOf(`Hold it as mule activity when ${clause}${tail}`), { fact, op: "gte", value: 3 }, clause);
+  }
+});

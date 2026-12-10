@@ -22,6 +22,20 @@ const LINK_RE = new RegExp(
   "gi"
 );
 
+const THIS_EVENT = String.raw`(?:this one|this (?:transfer|payment|event|cash-out|transaction|login|card payment|bill payment)|the current (?:one|event|payment|transfer|transaction))`;
+const INCLUDE_AFTER_RE = new RegExp(
+  String.raw`\s*,?\s*\(?\s*(?:with |and )?${THIS_EVENT}(?: is| being)? (?:included|counted(?: too| as well)?|as well|too|also counts|counts(?: too| as well)?|counting)(?: if it qualifies)?\s*\)?\s*,?`,
+  "gi"
+);
+const INCLUDE_BEFORE_RE = new RegExp(
+  String.raw`\s*,?\s*\(?\s*(?:including|counting|plus|together with|along with)(?: also)? ${THIS_EVENT}(?: too| as well| itself)?(?: if it qualifies)?\s*\)?\s*,?`,
+  "gi"
+);
+const EXCLUDE_RE = new RegExp(
+  String.raw`\s*,?\s*\(?\s*(?:not counting|excluding|without counting|leaving out|but not|apart from)(?: ${THIS_EVENT})(?: itself)?\s*\)?\s*,?`,
+  "gi"
+);
+
 const KIND = String.raw`(?:sent |made )?(?:transfers?|(?:MFS )?cash-?outs?|card payments?|bill payments?|logins?|logged in|log in)`;
 const KIND_OR_RE = new RegExp(String.raw`\b(${KIND})\s+(?:or|and)\s+(?=${KIND})`, "gi");
 
@@ -56,6 +70,8 @@ function prepare(raw) {
     lists.push([]);
     return ` ${listWord(word)} L${lists.length - 1}L `;
   });
+  // Asides on whether this event counts become one plain phrase, without commas.
+  s = s.replace(EXCLUDE_RE, " ").replace(INCLUDE_AFTER_RE, " including this one ").replace(INCLUDE_BEFORE_RE, " including this one ");
   s = s.replace(LINK_RE, " , and ");
   s = s.replace(/\(\s*\d+\s*\)\s*/g, " ; ");
   s = s.replace(KIND_OR_RE, "$1/");
