@@ -77,6 +77,39 @@ function readJson(req, limit = MAX_BODY_BYTES) {
   });
 }
 
+// Reads the raw body as text with a hard size cap, any content type.
+function readBody(req, limit = MAX_BODY_BYTES) {
+  return new Promise((resolve, reject) => {
+    if (Number(req.headers["content-length"]) > limit) {
+      return reject(new HttpError(413, "payload_too_large"));
+    }
+    const chunks = [];
+    let size = 0;
+    let settled = false;
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    req.on("data", (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > limit) {
+        fail(new HttpError(413, "payload_too_large"));
+        req.resume();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks).toString("utf8"));
+    });
+    req.on("error", () => fail(new HttpError(400, "bad_request")));
+  });
+}
+
 const builtInRoutes = {
   "GET /": () => ({
     status: 200,
@@ -143,4 +176,4 @@ function createServer({ routes = {} } = {}) {
   return server;
 }
 
-module.exports = { createServer, readJson, HttpError };
+module.exports = { createServer, readJson, readBody, HttpError };
