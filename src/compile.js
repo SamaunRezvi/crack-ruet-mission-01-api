@@ -136,6 +136,9 @@ function prepare(raw) {
   s = s.replace(/\breceiving account\b/gi, "payee account");
   // "city or district" is one noun of the table, not two clauses
   s = s.replace(/\b(city|district|town) or (city|district|town)\b/gi, "$1/$2");
+  // Windows said in hours are minutes: "in the last hour", "over the past 2 hours", "2 hours ago"
+  s = s.replace(/\b(in|during|over|within|across|throughout|for) the (last |past |previous )?(?:(\d+) hours?|(half an hour|half hour|half-hour)|hour)\b(?! of\b)(?!\s+\d)/gi, (m, p, l, n, half) => `${p} the ${l || ""}${n ? Number(n) * 60 : half ? 30 : 60} minutes`);
+  s = s.replace(/\b(?:(\d+) hours?|(an|one) hour|(half an) hour)( ago| before| earlier| or (?:less|more))\b/gi, (m, n, one, half, tail) => `${n ? Number(n) * 60 : half ? 30 : 60} minutes${tail}`);
   // Every way of saying a window becomes "in the N minutes".
   s = s.replace(/\b(?:in|during|over|within|across|throughout|for) the ((?:last |past |previous )?\d+)[ -]minutes?(?: window| period| span| stretch)?\b/gi, "in the $1 minutes");
   s = s.replace(LINK_RE, " , and ");

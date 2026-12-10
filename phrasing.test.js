@@ -338,3 +338,16 @@ test("kinds of customer joined by or and nor are a segment list", () => {
   assert.deepEqual(h("the customer is neither a student nor elderly"), SEG("not_in", ["STUDENT", "ELDERLY"]));
   assert.deepEqual(h("the customer is elderly or the amount is more than 5 Taka"), { any: [SEG("eq", "ELDERLY"), { fact: "event.amount", op: "gt", value: 5 }] });
 });
+
+test("windows in hours, cashed out, sent out and sent to new payees", () => {
+  const h = (c) => whenOf(`Hold it as mule activity when ${c}, and keep checking the rest.`);
+  assert.deepEqual(h("this device has been used by 3 or more different customers in the last hour"), { fact: "f.dev_people_60m", op: "gte", value: 3 });
+  assert.deepEqual(h("the biggest card payment on this card in the past 2 hours is at least 50000 Taka"), { fact: "f.card_max_120m", op: "gte", value: 50000 });
+  assert.deepEqual(h("the SIM was swapped less than 2 hours ago"), { fact: "f.mins_since_sim_swap", op: "lt", value: 120 });
+  assert.deepEqual(h("the password was reset in the last half hour"), { fact: "f.mins_since_reset", op: "lte", value: 30 });
+  assert.deepEqual(h("the hour of the day is at least 1"), { fact: "txn.hour", op: "gte", value: 1 });
+  assert.deepEqual(h("the account has cashed out at least 3 times in the last 10 minutes"), { fact: "f.cashouts_10m", op: "gte", value: 3 });
+  assert.deepEqual(h("the customer cashed out 4 or more times in the last hour"), { fact: "f.cash_count_60m", op: "gte", value: 4 });
+  assert.deepEqual(h("the account has sent out more than 50000 Taka in total during the last 30 minutes"), { fact: "f.out_sum_30m", op: "gt", value: 50000 });
+  assert.deepEqual(h("the amount sent to new payees from this account in the last 90 minutes adds up to more than 50000 Taka"), { fact: "f.out_new_sum_90m", op: "gt", value: 50000 });
+});

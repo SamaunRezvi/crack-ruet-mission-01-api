@@ -31,9 +31,9 @@ function inferFeature(env) {
   const simSwap = /\bsim\b/.test(s);
   const pwReset = /\bpassword\b/.test(s);
   const devChange = /\bdevice (?:change|changes|was changed|has changed)\b|\bchanged (?:their|the|his|her) device\b|\bmoved the account\b|\bswitched (?:to )?(?:a )?(?:new )?device/.test(s);
-  const outgoing = /\boutgoing\b/.test(s);
+  const outgoing = /\boutgoing\b|\b(?:sent|sends?|paid|pays?|moved|spent|spends?) out\b|\bmoney out\b|\bout of (?:the|this) account\b/.test(s);
   const transfer = /\btransfers?\b/.test(s);
-  const cashout = /\bcash-?outs?\b|\bmfs\b/.test(s);
+  const cashout = /\bcash-?outs?\b|\bmfs\b|\bcash(?:ed|es|ing)? out\b/.test(s);
   const card = /\bcard (?:payments?|transactions?|charges?|purchases?|txns?)\b|\bcard\b/.test(s);
   const bill = /\bbills?\b/.test(s);
 
@@ -44,6 +44,8 @@ function inferFeature(env) {
   if (card) types.add("CARD_TXN");
   if (bill) types.add("BILL_PAY");
   if (login) types.add("LOGIN");
+  // money sent or paid to payees is a transfer
+  if (!types.size && /\bpayees?\b/.test(s) && /\b(?:sent|sends?|paid|pays?|transferred|moved)\b/.test(s) && !/\bdifferent|distinct|unique\b/.test(s)) types.add("TRANSFER");
   const typeKey = [...types].sort().join(",");
 
   // kind
