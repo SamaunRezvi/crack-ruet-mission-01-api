@@ -198,9 +198,9 @@ add((env) => {
 add((env) => {
   if (typeof env.value === "string" || Array.isArray(env.value)) return null;
   const s = env.subject;
-  const m = /\b(elderly|students?|salaried|business|expat family|expat|general)\b/.exec(s);
+  const m = /\b(elderly|students?|salaried|business|expat[ _]family|expat|general)\b/.exec(s);
   if (!m || !/\b(?:customers?|segment|is|are|an?)\b/.test(s)) return null;
-  const word = m[1].replace(/s$/, "");
+  const word = m[1].replace(/s$/, "").replace("_", " ");
   const map = { student: "STUDENT", salaried: "SALARIED", business: "BUSINESS", elderly: "ELDERLY", "expat family": "EXPAT_FAMILY", expat: "EXPAT_FAMILY", general: "GENERAL" };
   return leaf("event.customer.segment", NEG.test(s) || env.op === "neq" ? "neq" : "eq", map[word] || map[m[1]]);
 });
@@ -333,7 +333,7 @@ const ENUM_WORDS = {
     [/\bsalaried\b/, "SALARIED"],
     [/\bbusiness\b/, "BUSINESS"],
     [/\belderly\b/, "ELDERLY"],
-    [/\bexpat family\b|\bexpat\b/, "EXPAT_FAMILY"],
+    [/\bexpat[ _]family\b|\bexpat\b/, "EXPAT_FAMILY"],
     [/\bgeneral\b/, "GENERAL"],
   ],
   rail: [

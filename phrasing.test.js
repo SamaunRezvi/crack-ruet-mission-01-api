@@ -130,3 +130,22 @@ test("conditions spread over several sentences add up", () => {
   assert.deepEqual(whenOf("Any one of these is enough. The customer is elderly. The payee is new. Hold it as a social engineering scam and keep checking the rest."), { any: [ELDERLY, NEW] });
   assert.deepEqual(whenOf("If any one of these is true: the rail is RTGS, the amount is less than 100. The payee is new. Hold it as mule activity and keep checking the rest."), { all: [{ any: [RTGS, SMALL] }, NEW] });
 });
+
+test("every published enum value with is and is not, quoted or plain", () => {
+  const items = [
+    ["the customer's age band", "event.customer.age_band", ["18-25", "26-35", "36-45", "46-59", "60+"]],
+    ["the customer's segment", "event.customer.segment", ["STUDENT", "SALARIED", "BUSINESS", "ELDERLY", "EXPAT_FAMILY", "GENERAL"]],
+    ["the rail", "event.rail", ["NPSB", "BEFTN", "RTGS", "INTERNAL"]],
+    ["the entry mode", "event.entry_mode", ["ONLINE", "POS"]],
+  ];
+  const words = [["is", "eq"], ["is not", "neq"], ["is not equal to", "neq"], ["is something other than", "neq"]];
+  for (const [subject, fact, values] of items) {
+    for (const v of values) {
+      for (const [w, op] of words) {
+        for (const said of [v, `"${v}"`]) {
+          assert.deepEqual(whenOf(`Hold it as mule activity when ${subject} ${w} ${said}, and keep checking the rest.`), { fact, op, value: v }, `${subject} ${w} ${said}`);
+        }
+      }
+    }
+  }
+});
