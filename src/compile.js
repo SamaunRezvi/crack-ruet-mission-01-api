@@ -409,6 +409,8 @@ function protect(s) {
     .replace(/\b(is|are|was|were) not (?:missing|null|MISSINGNULL)\b/gi, "$1 PRESENTVAL")
     .replace(/\b(is|are|was|were|has been) (?:missing|null|absent|unknown(?! to\b)|blank|not (?:set|given|provided|recorded|present|available|known))\b/gi, "$1 MISSINGNULL")
     .replace(/\b(?:has|have|had) no value\b/gi, "is MISSINGNULL")
+    .replace(/\b(?:has|have|had) a value\b/gi, "is PRESENTVAL")
+    .replace(/\b(is|are|was|were) (?:present|set|provided|recorded|filled in|not empty)\b/gi, "$1 PRESENTVAL")
     .replace(/\bthere (?:is|was) no (memo|note)\b/gi, "the $1 is MISSINGNULL");
 }
 

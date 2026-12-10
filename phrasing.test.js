@@ -569,3 +569,12 @@ test("a lone quoted value after outside, away from or not says not equal", () =>
   assert.deepEqual(h('the payment is made away from "Dhaka"'), GEO("neq"));
   assert.deepEqual(h('the payment is made in "Dhaka"'), GEO("eq"));
 });
+
+test("present, set and has a value are the opposite of missing", () => {
+  const h = (c) => whenOf(`Hold it with no fraud reason when ${c}, and keep checking the rest.`);
+  const MISSING = { fact: "event.memo", op: "is_missing", value: null };
+  assert.deepEqual(h("the memo is present"), { not: MISSING });
+  assert.deepEqual(h("the memo has a value"), { not: MISSING });
+  assert.deepEqual(h("the memo is not empty"), { not: MISSING });
+  assert.deepEqual(h("the memo is not present"), MISSING);
+});
