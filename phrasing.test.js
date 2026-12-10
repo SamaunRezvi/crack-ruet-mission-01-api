@@ -329,3 +329,12 @@ test("values joined by or and nor are a list, none of these denies them all", ()
   assert.deepEqual(h("neither the payee is new nor the amount is more than 5000 Taka"), NOT_ANY);
   assert.deepEqual(h('the city is "Dhaka" or the payee is new'), { any: [{ fact: "event.geo", op: "eq", value: "Dhaka" }, NEW] });
 });
+
+test("kinds of customer joined by or and nor are a segment list", () => {
+  const h = (c) => whenOf(`Hold it for the analysts with no fraud reason when ${c}, and keep checking the rest.`);
+  const SEG = (op, value) => ({ fact: "event.customer.segment", op, value });
+  assert.deepEqual(h("the customer is a student or salaried"), SEG("in", ["STUDENT", "SALARIED"]));
+  assert.deepEqual(h("the customer is not a student and not elderly"), SEG("not_in", ["STUDENT", "ELDERLY"]));
+  assert.deepEqual(h("the customer is neither a student nor elderly"), SEG("not_in", ["STUDENT", "ELDERLY"]));
+  assert.deepEqual(h("the customer is elderly or the amount is more than 5 Taka"), { any: [SEG("eq", "ELDERLY"), { fact: "event.amount", op: "gt", value: 5 }] });
+});

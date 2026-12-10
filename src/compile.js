@@ -27,7 +27,20 @@ const IMPLIED = [
   [new RegExp(String.raw`\b(?:contains|includes|mentions)(?: the (?:word|words|text|phrase))? (?:either )?${VRUN} or (${VITEM})`, "g"), "contains any of $1, $2"],
   [new RegExp(String.raw`\b(by|via|through|using) (?:either )?${VRUN} or (${VITEM})`, "g"), "$1 one of $2, $3"],
 ];
+const SEG_CODE = { student: "STUDENT", students: "STUDENT", salaried: "SALARIED", business: "BUSINESS", elderly: "ELDERLY", "expat family": "EXPAT_FAMILY", general: "GENERAL" };
+const SEG_WORD = String.raw`(?:an? )?(students?|salaried|business|elderly|expat family|general)(?: customers?| persons?)?`;
+// "the customer is a student or salaried", "is neither a student nor elderly"
+const SEG_LIST_RE = new RegExp(
+  String.raw`\b(the customer|the account holder|they|he|she) (?:is|are) (not |neither )?${SEG_WORD}((?:,? (?:or|nor|and not) ${SEG_WORD})+)`,
+  "gi"
+);
 function impliedLists(s) {
+  s = s.replace(SEG_LIST_RE, (m, who, neg, first, rest) => {
+    const words = [first, ...[...rest.matchAll(new RegExp(SEG_WORD, "gi"))].map((x) => x[1])];
+    const codes = words.map((w) => SEG_CODE[w.toLowerCase()]);
+    const none = !!neg || /\b(?:nor|and not)\b/i.test(rest);
+    return `the customer's segment is ${none ? "none" : "one"} of ${codes.join(", ")}`;
+  });
   for (const [re, to] of IMPLIED) s = s.replace(re, to);
   // "none of these hold: A, B" and "neither A nor B" deny every one of them
   s = s.replace(/(?<!\b(?:is|are|was|were|by|via|through|using|with|in|from|at|to|of) )\b(?:none|neither) of (?:these|the following|them|those)(?: things| conditions| two)?(?: (?:holds?|is true|are true|applies|apply|is the case))?\s*[:,]\s*/gi, "it is not the case that any one of these: ");
