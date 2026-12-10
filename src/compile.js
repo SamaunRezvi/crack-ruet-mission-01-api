@@ -9,7 +9,7 @@ const NEVER = { fact: "unknown.never", op: "eq", value: 0 };
 
 const ITEM = String.raw`(?:Q\d+Q|-?\d+|true|false|null)`;
 const SEP = String.raw`(?:\s*,\s*and|\s*,\s*or|\s*,|\s+and|\s+or)\s*`;
-const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of)(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
+const LIST_OPS = String.raw`(is one of|is none of|contains any of|is any of|(?:by|via|through|using|with|in|from|at|to) (?:one of|none of))(?: these| the following| the values| the words| them)?(?:\s*,?\s*ignoring case)?\s*:?\s*`;
 const LIST_RE = new RegExp(String.raw`\b${LIST_OPS}(${ITEM}(?:${SEP}${ITEM})*)`, "gi");
 const EMPTY_LIST_RE = new RegExp(
   String.raw`\b${LIST_OPS}an empty list(?: of values)?(?:\s*,?\s*which is (?:never|always) true)?`,
@@ -35,13 +35,18 @@ function prepare(raw) {
   });
   // Value lists become one token, their commas and "or" must not split a clause.
   const lists = [];
+  const listWord = (word) => {
+    const w = word.toLowerCase();
+    if (/^(?:is |contains )/.test(w)) return w;
+    return / none of$/.test(w) ? "is none of" : "is one of";
+  };
   s = s.replace(LIST_RE, (_, word, body) => {
     lists.push(body.match(new RegExp(ITEM, "gi")));
-    return ` ${word.toLowerCase()} L${lists.length - 1}L `;
+    return ` ${listWord(word)} L${lists.length - 1}L `;
   });
   s = s.replace(EMPTY_LIST_RE, (_, word) => {
     lists.push([]);
-    return ` ${word.toLowerCase()} L${lists.length - 1}L `;
+    return ` ${listWord(word)} L${lists.length - 1}L `;
   });
   s = s.replace(LINK_RE, " , and ");
   s = s.replace(/\(\s*\d+\s*\)\s*/g, " ; ");

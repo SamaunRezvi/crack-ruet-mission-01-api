@@ -51,7 +51,7 @@ function inferFeature(env) {
   const minsSince =
     (/\bminutes?\b/.test(env.full) && /\b(?:ago|since|passed|elapsed)\b/.test(env.full)) ||
     /\btime since\b|\bhow long\b/.test(env.full);
-  if (minsSince && !/\bnumber of\b|\bhow many\b/.test(s)) kind = "since";
+  if (minsSince && (!/\bnumber of\b|\bhow many\b/.test(s) || /\b(?:number of|how many) (?:full |whole )?minutes\b/.test(s))) kind = "since";
   else if (/\b(?:total|sum|combined|altogether|add up|adds up)\b/.test(s)) kind = "sum";
   else if (/\b(?:largest|biggest|highest|maximum|greatest|max)\b/.test(s)) kind = "max";
   else if (/\b(?:different|distinct|unique|separate)\b/.test(s)) kind = "distinct";
@@ -104,7 +104,7 @@ function featureLeaf(env) {
   if (f.pwReset && /\b(?:latest|last|most recent|previous|earlier)\b/.test(s) && /\b(?:method|by|via|through|using)\b|reset/.test(s) && env.value !== null && typeof env.value !== "number") {
     return withCompare("f.last_reset_method", env);
   }
-  if (/\bnew device\b/.test(s) || (/\b(?:changed to|moved to)\b/.test(s) && /\b(?:latest|last|most recent)\b/.test(s))) {
+  if (/\bnew device\b/.test(s) || (/\b(?:changed to|moved to|switched to)\b/.test(s) && /\b(?:latest|last|most recent)\b/.test(s))) {
     return withCompare("f.new_device", env);
   }
 
@@ -128,9 +128,11 @@ function featureLeaf(env) {
   // distinct field
   let field = null;
   if (f.kind === "distinct") {
-    if (/\bagents?\b/.test(s)) field = "agent";
-    else if (/\bdevices?\b/.test(s) && !/\bsame device\b/.test(s)) field = "device";
-    else if (/\b(?:people|persons?|customers?|users?)\b/.test(s) && /\bdevice\b/.test(s)) field = "customer";
+    const noun = /\b(?:different|distinct|unique|separate)\s+(?:[a-z-]+\s+){0,2}?(agents?|devices?|customers?|people|persons?|users?|accounts?|senders?|payers?)\b/.exec(s);
+    const n = noun ? noun[1] : "";
+    if (/^agent/.test(n) || (!n && /\bagents?\b/.test(s))) field = "agent";
+    else if (/^device/.test(n)) field = "device";
+    else if (/^(?:customer|people|person|user)/.test(n)) field = "customer";
     else field = "account";
     if (field === "account" && f.key === "device") field = "customer";
   }
@@ -238,7 +240,9 @@ add((env) => {
 });
 add((env) => {
   const s = env.subject;
-  if (/\bbalance\b/.test(s) && !/\bhold/.test(s) && env.op) return leaf("account.balance", env.op, env.value);
+  if ((/\bbalance\b/.test(s) || /\bcould still spend\b|\bavailable to spend\b|\bspendable\b/.test(s)) && !/\bhold/.test(s) && env.op) {
+    return leaf("account.balance", env.op, env.value);
+  }
   return null;
 });
 add((env) => {
@@ -249,7 +253,7 @@ add((env) => {
 add((env) => {
   const s = env.subject;
   if (typeof env.value === "string" || Array.isArray(env.value)) return null;
-  if (/\bhome\b|\busual (?:city|district|place|location)\b|\bnormal (?:city|district)\b|\bregistered (?:city|district)\b/.test(s) && /\b(?:made|happened|done|located|sent|used|placed|carried|initiated|where|from|in|away|outside|geo)\b/.test(s)) {
+  if (/\bhome\b|\busual (?:city|district|place|location)\b|\bnormal (?:city|district)\b|\bregistered (?:city|district)\b/.test(s) && /\b(?:made|happened|done|located|sent|used|placed|carried|initiated|where|from|in|away|outside|geo|place|whether|exactly|event)\b/.test(s)) {
     if (/\bcustomer's (?:home|usual) (?:city|district)\b is\b/.test(s) && env.op) return null;
     return boolLeaf("txn.geo_is_home", env, !NEG.test(s));
   }
@@ -291,7 +295,7 @@ const FIELD_RULES = [
   [/\bsource country\b|\bremittance (?:came|comes) from\b|\bcountry the remittance\b/, "event.source_country", "str"],
   [/\bsalary (?:was )?paid by\b|\bsalary source\b|\bpaid the salary\b/, "event.source", "str"],
   [/\bdevice\b/, "event.device_id", "str"],
-  [/\b(?:city|district|geo|location|place|made in|made from|made at)\b/, "event.geo", "str"],
+  [/\b(?:city|district|geo|location|place|made in|made from|made at)\b|\b(?:event|transfer|cash-out|payment|login) (?:was|is) made\b/, "event.geo", "str"],
   [/\bcustomer id\b|\bcustomer is\b|\bcustomer's id\b/, "event.customer.id", "str"],
   [/\baccount\b/, "event.account_id", "str"],
 ];
