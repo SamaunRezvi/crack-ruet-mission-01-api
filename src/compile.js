@@ -228,6 +228,9 @@ function prepare(raw) {
   // Every way of saying a window becomes "in the N minutes".
   s = s.replace(/\b(?:in|during|over|within|across|throughout|for) the ((?:last |past |previous )?\d+)[ -]minutes?(?: window| period| span| stretch)?\b/gi, "in the $1 minutes");
   s = s.replace(LINK_RE, " , and ");
+  // "unless X", "except when X", "but not when X" deny X
+  s = s.replace(/^\s*(?:unless|except (?:when|if))\b\s*/i, "it is not the case that ");
+  s = s.replace(/(?:\s*,)?\s*\b(?:unless|except (?:when|if)|but not (?:when|if))\b\s*/gi, " , and it is not the case that ");
   // "X as well as Y" joins two clauses, unless it counts this one too
   s = s.replace(/\s*,?\s*\bas well as\b(?! (?:this|the current|both of |all of |those|these|that)\b)\s*/gi, " , and ");
   // Bullets after a colon: "- the payee is new - the amount is ..."

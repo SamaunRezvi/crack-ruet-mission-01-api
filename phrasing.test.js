@@ -552,3 +552,11 @@ test("3x, half of, and what the customer usually sends in a month", () => {
   assert.deepEqual(h("the amount is more than half of the monthly average"), PCT("gt", 50));
   assert.deepEqual(h("the amount is at least 150 percent of what the customer usually sends in a month"), PCT("gte", 150));
 });
+
+test("unless, except when and but not when deny their clause", () => {
+  const NOT_SMALL = { not: { fact: "event.amount", op: "lt", value: 1000 } };
+  assert.deepEqual(whenOf("Hold it as mule activity when the payee is new, unless the amount is less than 1000 Taka, and keep checking the rest."), { all: [NEW, NOT_SMALL] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the payee is new except when the amount is less than 1000 Taka, and keep checking the rest."), { all: [NEW, NOT_SMALL] });
+  assert.deepEqual(whenOf("Unless the customer is a student, hold it with no fraud reason when the amount is at least 50000 Taka, and keep checking the rest."), { all: [{ not: { fact: "event.customer.segment", op: "eq", value: "STUDENT" } }, { fact: "event.amount", op: "gte", value: 50000 }] });
+  assert.deepEqual(whenOf("Hold it with no fraud reason when the amount is at least 50000 Taka but not when the customer is salaried, and keep checking the rest."), { all: [{ fact: "event.amount", op: "gte", value: 50000 }, { not: { fact: "event.customer.segment", op: "eq", value: "SALARIED" } }] });
+});
