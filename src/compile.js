@@ -539,7 +539,7 @@ function splitJoined(rawText, ctx) {
 
 function parseAtom(rawText, ctx) {
   // "it's a transfer of more than 30000 Taka" is the kind and the amount
-  const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth) (.+)$/i.exec(rawText.trim());
+  const sized = /^(?:it is|it's|this is|it was|the event is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) (an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment)) (?:of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is) (.+)$/i.exec(rawText.trim());
   if (sized && /\d/.test(sized[2])) {
     return { all: [parseAtom(`it's ${sized[1]}`, ctx), parseAtom(`the amount is ${sized[2]}`, ctx)] };
   }

@@ -177,3 +177,8 @@ test("every comparison word on every kind of numeric subject", () => {
     }
   }
 });
+
+test("a kind with its amount said in a relative clause", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when it's a transfer whose amount is at least 50000 Taka, and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "TRANSFER" }, { fact: "event.amount", op: "gte", value: 50000 }] });
+  assert.deepEqual(whenOf("Hold it as mule activity when it's an MFS cash-out with an amount of more than 20000 Taka, and keep checking the rest."), { all: [{ fact: "event.type", op: "eq", value: "MFS_CASHOUT" }, { fact: "event.amount", op: "gt", value: 20000 }] });
+});

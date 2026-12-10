@@ -127,6 +127,13 @@ const CASES = [
   ["the card was not used at a point of sale", "event.entry_mode", "neq", "POS"],
   ["the payee is not a confirmed fraudster", "counterparty.confirmed_fraud", "eq", false],
   ["it's not a card payment", "event.type", "neq", "CARD_TXN"],
+  ["no more than 60 minutes have passed since the customer's latest SIM swap", "f.mins_since_sim_swap", "lte", 60],
+  ["it has been 60 minutes or less since the customer's SIM was swapped", "f.mins_since_sim_swap", "lte", 60],
+  ["the customer reset their password 30 minutes ago or less", "f.mins_since_reset", "lte", 30],
+  ["the customer changed their device less than 15 minutes ago", "f.mins_since_device_change", "lt", 15],
+  ["the customer last logged in successfully less than 5 minutes ago", "f.mins_since_login", "lt", 5],
+  ["the customer last failed to log in 10 minutes ago or less", "f.mins_since_fail", "lte", 10],
+  ["the account's last outgoing payment (a transfer, MFS cash-out, card payment or bill payment) was less than 3 minutes ago", "f.mins_since_out", "lt", 3],
   // event fields that only other event types carry must stay apart from money-event fields
   ["whether the login worked is false", "event.success", "eq", false],
   ["the device before the change is \"D-1\"", "event.old_device_id", "eq", "D-1"],
