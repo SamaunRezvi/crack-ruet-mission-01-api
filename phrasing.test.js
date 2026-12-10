@@ -482,3 +482,11 @@ test("a person's age stays in years, an account's age in years is days", () => {
   assert.deepEqual(h("the account is 2 years old or less"), { fact: "event.customer.account_age_days", op: "lte", value: 730 });
   assert.deepEqual(h("the customer has been with the bank for less than 1 year"), { fact: "event.customer.account_age_days", op: "lt", value: 365 });
 });
+
+test("a kind of customer doing a kind of payment, and the fallback when the rest is unknown", () => {
+  const ELDERLY = { fact: "event.customer.segment", op: "eq", value: "ELDERLY" };
+  const TR = { fact: "event.type", op: "eq", value: "TRANSFER" };
+  assert.deepEqual(whenOf('If an elderly customer is sending a transfer and the memo contains any of these, ignoring case: "otp", "lottery", "prize", hold it for the analysts as a social engineering scam. Keep checking the rest.'), { all: [{ all: [ELDERLY, TR] }, { fact: "event.memo", op: "contains_any", value: ["otp", "lottery", "prize"] }] });
+  assert.deepEqual(whenOf("Hold it as mule activity when the customer is sending a transfer, and keep checking the rest."), TR);
+  assert.deepEqual(whenOf("Hold it as mule activity when they make a cash-out, and keep checking the rest."), { fact: "event.type", op: "eq", value: "MFS_CASHOUT" });
+});

@@ -430,7 +430,7 @@ add((env) => {
 add((env) => {
   const s = env.subject;
   // event type said in words: "it's an MFS cash-out", "it is not a login"
-  const tm = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is|it|this|the event|the transaction)? ?(not |isn't |is not |wasn't |was not )?(?:an?|the) ${TYPE_WORD}$`).exec(s.trim());
+  const tm = new RegExp(String.raw`^(?:it(?:'s| is| was)|this is|the event is|the transaction is|it|this|the event|the transaction|(?:the customer|they|he|she) (?:is|are) (?:sending|making|doing|paying)|(?:the customer|they|he|she) (?:sends?|makes?|does))? ?(not |isn't |is not |wasn't |was not )?(?:an?|the) ${TYPE_WORD}$`).exec(s.trim());
   if (tm && !env.op) return leaf("event.type", tm[1] ? "neq" : "eq", typeOf(tm[2]));
   const loose = new RegExp(String.raw`^(?:it(?:'s| is)|this is|the event is|the transaction is)? ?(?:an?|the) ${TYPE_WORD}\b`).exec(s.trim());
   if (loose && !env.op && !/\b(?:npsb|beftn|rtgs|internal|sent|over|via|through|made|from|to)\b/.test(s)) {

@@ -729,11 +729,14 @@ function splitJoined(rawText, ctx) {
 
 // "(it's) a transfer of more than 30000 Taka": the kind, then a size
 const SIZED_RE = new RegExp(
-  String.raw`^(?:(?:it is|it's|this is|it was|the event is|(?:the|this) (?:payment|transaction|event) is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does)) )?(an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment|(?:utility )?bill)) (?:(of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is|that is|which is|amounting to|totall?ing) )?(.+)$`,
+  String.raw`^(?:(?:it is|it's|this is|it was|the event is|(?:the|this) (?:payment|transaction|event) is|(?:the customer |they |he |she )?(?:now )?(?:sends?|makes?|made|sent|pays?|takes? out|does|(?:is|are) (?:sending|making|paying|doing))) )?(an? (?:(?:MFS )?cash-?out|transfer|card payment|bill payment|(?:utility )?bill)) (?:(of|for|worth|whose amount is|with an amount of|with an amount that is|for an amount of|where the amount is|that is|which is|amounting to|totall?ing) )?(.+)$`,
   "i"
 );
 // What a size starts with: a comparison word or the number itself
 const SIZE_START = /^(?:more|less|fewer|greater|at (?:least|most)|no (?:more|less)|not (?:more|less)|over|above|under|below|exactly|up to|exceeding|-?\d|BETWEEN_)/i;
+const hasUnknown = (node) =>
+  node.fact ? node.fact.startsWith("unknown.") : node.not ? hasUnknown(node.not) : (node.all || node.any || []).some(hasUnknown);
+
 // A real number, not the digits inside a quote or list placeholder
 const hasNumber = (t) => /\d/.test(t.replace(/\b[QL]\d+[QL]\b/gi, " "));
 
@@ -741,7 +744,9 @@ function parseAtom(rawText, ctx) {
   // "an elderly customer sends ..." is the segment and then the rest about the customer
   const who = /^(?:an?|the) (elderly|students?|salaried|business|expat family|general)(?: customer| person| client)?('s)? (?!customers?\b)(.+)$/i.exec(rawText.trim());
   if (who && /\b(?:sends?|sent|pays?|paid|makes?|made|transfers?|goes|is|has|had|was|logs?|cash(?:es)?)\b/i.test(who[3])) {
-    return { all: [parseAtom(`the customer is ${who[1]}`, ctx), parseAtom(`the customer${who[2] || ""} ${who[3]}`, ctx)] };
+    const rest = parseAtom(`the customer${who[2] || ""} ${who[3]}`, ctx);
+    // only when the rest reads as something known; otherwise the clause is read whole as before
+    if (!hasUnknown(rest)) return { all: [parseAtom(`the customer is ${who[1]}`, ctx), rest] };
   }
   // "the transfer from an elderly customer is ..." names the segment inside the subject
   const from = /^(the|this) ((?:MFS )?cash-?out|transfer|card payment|bill payment|payment|transaction) (?:from|by|made by|sent by|of) (?:an?|the) (elderly|students?|salaried|business|expat family|general)(?: customer| person| client)? (.+)$/i.exec(rawText.trim());
