@@ -612,3 +612,10 @@ test("other words for the three decisions", () => {
   for (const w of ["Allow it", "Let it through", "Approve this payment"]) assert.equal(d(w), "APPROVE", w);
   assert.deepEqual(whenOf("Block it as card testing when the payee is new, and keep checking the rest."), NEW);
 });
+
+test("and and or with no grouping word: and binds tighter", () => {
+  const AMT = { fact: "event.amount", op: "gte", value: 5000 };
+  const ELD = { fact: "event.customer.segment", op: "eq", value: "ELDERLY" };
+  assert.deepEqual(whenOf("Hold it with no fraud reason when the payee is new and the amount is at least 5000 Taka or the customer is elderly, and keep checking the rest."), { any: [{ all: [NEW, AMT] }, ELD] });
+  assert.deepEqual(whenOf("Hold it with no fraud reason when the customer is elderly or the payee is new and the amount is at least 5000 Taka, and keep checking the rest."), { any: [ELD, { all: [NEW, AMT] }] });
+});

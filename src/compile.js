@@ -611,7 +611,17 @@ function parseGroup(s, ctx) {
     const inner = joiners.slice(0, -1);
     const usesOr = inner.includes("or") && !inner.includes("and");
     const nodes = items.map((p) => parseExpr(p, ctx));
-    return usesOr ? { any: nodes } : { all: nodes };
+    if (usesOr) return { any: nodes };
+    // "A and B or C" with no grouping word: and binds tighter, so (A and B) or C
+    if (inner.includes("or")) {
+      const runs = [[nodes[0]]];
+      for (let i = 1; i < nodes.length; i++) {
+        if (inner[i - 1] === "or") runs.push([nodes[i]]);
+        else runs[runs.length - 1].push(nodes[i]);
+      }
+      return { any: runs.map((r) => (r.length === 1 ? r[0] : { all: r })) };
+    }
+    return { all: nodes };
   }
   const one = items[0] || s;
   const not1 = NOT_RE.exec(one);
