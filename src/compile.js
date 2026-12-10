@@ -302,6 +302,9 @@ function parseExpr(s, ctx) {
   const header = listHeader(s);
   if (header) {
     const { items } = splitTop(header.rest);
+    // A header inside the list opens a group that runs to the end of it.
+    const inner = items.findIndex((p, i) => i < items.length - 1 && HEADER_COLON.test(p) && (listHeader(p) || splitBeforeGroup(p)));
+    if (inner >= 0) items.splice(inner, items.length - inner, items.slice(inner).join(", "));
     const nodes = items.map((p) => parseExpr(p, ctx));
     return header.kind === "any" ? { any: nodes } : { all: nodes };
   }

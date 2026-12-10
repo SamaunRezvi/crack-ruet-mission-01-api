@@ -148,3 +148,7 @@ test("not covers only the clause or group it is said over", () => {
   assert.deepEqual(whenOf("Hold it as mule activity when it is not the case that all of these are met: the rail is RTGS, the amount is less than 100. Keep checking the rest."), { not: { all: [RTGS, SMALL] } });
   assert.deepEqual(whenOf("Hold it as mule activity when it is not the case that either the rail is RTGS or the amount is less than 100, and the payee is new, and keep checking the rest."), { all: [{ not: { any: [RTGS, SMALL] } }, NEW] });
 });
+
+test("a header inside a list takes the rest of the list", () => {
+  assert.deepEqual(whenOf("Hold it as mule activity when all of these are met: the payee is new, any one of these: the rail is RTGS, the amount is less than 100. Keep checking the rest."), { all: [NEW, { any: [RTGS, SMALL] }] });
+});
