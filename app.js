@@ -13,11 +13,14 @@ function createServer() {
   return http.createServer((req, res) => {
     const path = new URL(req.url, "http://localhost").pathname;
 
-    if (req.method === "GET" && path === "/") {
+    // Uptime monitors probe with HEAD, node drops the body for us
+    const readOnly = req.method === "GET" || req.method === "HEAD";
+
+    if (readOnly && path === "/") {
       return send(res, 200, { service: "ruet-mission-01-api", status: "ok" });
     }
 
-    if (req.method === "GET" && path === "/health") {
+    if (readOnly && path === "/health") {
       return send(res, 200, { status: "ok" });
     }
 

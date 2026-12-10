@@ -28,6 +28,13 @@ test("GET / returns 200 and service name", async () => {
   });
 });
 
+test("HEAD /health and HEAD / return 200 for uptime monitors", async () => {
+  for (const path of ["/health", "/"]) {
+    const res = await fetch(`${base}${path}`, { method: "HEAD" });
+    assert.strictEqual(res.status, 200);
+  }
+});
+
 test("unknown route returns 404 json", async () => {
   const res = await fetch(`${base}/nope`);
   assert.strictEqual(res.status, 404);
